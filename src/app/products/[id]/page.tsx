@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { CarPart } from "@/data/mockData";
+import { CarPart, isUniversalProduct } from "@/data/mockData";
 import { useCart } from "@/context/CartContext";
 import { useSettings } from "@/context/SettingsContext";
 import { Navbar } from "@/components/Navbar";
@@ -71,7 +71,7 @@ export default function ProductDetailPage() {
     ? rawImages 
     : [product?.imageUrl || "/images/placeholder.jpg"];
 
-  const isUniversal = Boolean(product?.brand && product.brand.toLowerCase() === "universal");
+  const isUniversal = isUniversalProduct(product);
   const compatibleYearsText = Array.isArray(product?.compatibleYears)
     ? product.compatibleYears.join(", ")
     : typeof product?.compatibleYears === "string"

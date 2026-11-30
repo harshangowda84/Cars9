@@ -20,6 +20,61 @@ export interface CarPart {
   deletedAt?: string;
 }
 
+/**
+ * Checks if a product is a Universal Fit accessory.
+ * Universal accessories automatically fit and apply to every car brand, model, and year,
+ * including future brands and models added dynamically.
+ */
+export function isUniversalProduct(
+  p: { brand?: string | null; subbrand?: string | null; badge?: string | null } | null | undefined
+): boolean {
+  if (!p) return false;
+  const brand = (p.brand || "").toLowerCase().trim();
+  const subbrand = (p.subbrand || "").toLowerCase().trim();
+  const badge = (p.badge || "").toLowerCase().trim();
+  return brand === "universal" || subbrand === "all models" || badge === "universal fit";
+}
+
+/**
+ * Checks if a product is compatible with a selected car brand, model, and year.
+ * Universal products automatically match any vehicle selection (past, present, or future).
+ */
+export function isProductCompatibleWithVehicle(
+  p: CarPart | null | undefined,
+  selectedBrand?: string,
+  selectedModel?: string,
+  selectedYear?: string
+): boolean {
+  if (!p || p.isDeleted) return false;
+  if (isUniversalProduct(p)) return true;
+
+  // 1. Brand match
+  if (selectedBrand && selectedBrand !== "all" && selectedBrand.toLowerCase() !== "all") {
+    if ((p.brand || "").toLowerCase() !== selectedBrand.toLowerCase()) {
+      return false;
+    }
+  }
+
+  // 2. Model match
+  if (selectedModel && selectedModel !== "all" && selectedModel.toLowerCase() !== "all") {
+    const sub = (p.subbrand || "").toLowerCase();
+    const targetModel = selectedModel.toLowerCase();
+    if (sub !== targetModel && sub !== "all models") {
+      return false;
+    }
+  }
+
+  // 3. Year match
+  if (selectedYear && selectedYear !== "all" && selectedYear.toLowerCase() !== "all") {
+    const years = Array.isArray(p.compatibleYears) ? p.compatibleYears : ["All"];
+    if (!years.includes("All") && !years.includes(selectedYear)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 export interface Brand {
   id: string;
   name: string;

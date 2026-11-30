@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { CarPart, Brand, initialBrands, initialParts } from "@/data/mockData";
+import { CarPart, Brand, initialBrands, initialParts, isProductCompatibleWithVehicle } from "@/data/mockData";
 import { Navbar } from "@/components/Navbar";
 import { HeroCarousel } from "@/components/HeroCarousel";
 import { VehicleSelector } from "@/components/VehicleSelector";
@@ -179,36 +179,17 @@ function HomeContent() {
   // Filter products dynamically
   const filteredProducts = useMemo(() => {
     return products.filter((item) => {
-      // 1. Brand filter
-      if (selectedBrand !== "all") {
-        const matchBrand =
-          item.brand.toLowerCase() === selectedBrand.toLowerCase() ||
-          item.brand.toLowerCase() === "universal";
-        if (!matchBrand) return false;
+      // 1. Vehicle compatibility: Universal items automatically match all cars, models, and years (including future cars)
+      if (!isProductCompatibleWithVehicle(item, selectedBrand, selectedModel, selectedYear)) {
+        return false;
       }
 
-      // 2. Model filter
-      if (selectedModel !== "all") {
-        const matchModel =
-          item.subbrand.toLowerCase() === selectedModel.toLowerCase() ||
-          item.subbrand.toLowerCase() === "all models" ||
-          item.brand.toLowerCase() === "universal";
-        if (!matchModel) return false;
-      }
-
-      // 3. Year filter
-      if (selectedYear !== "all") {
-        const years = item.compatibleYears || ["All"];
-        const matchYear = years.includes("All") || years.includes(selectedYear);
-        if (!matchYear) return false;
-      }
-
-      // 4. Category filter
+      // 2. Category filter
       if (selectedCategory !== "All") {
         if (item.category !== selectedCategory) return false;
       }
 
-      // 5. Global Search bar match
+      // 3. Global Search bar match
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const haystack = `${item.name} ${item.brand} ${item.subbrand} ${item.sku} ${item.category} ${item.description}`.toLowerCase();

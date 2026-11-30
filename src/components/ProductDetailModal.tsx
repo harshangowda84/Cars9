@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { CarPart } from "@/data/mockData";
+import { CarPart, isUniversalProduct } from "@/data/mockData";
 import { useCart } from "@/context/CartContext";
 import { useSettings } from "@/context/SettingsContext";
 import { getDisplayImageUrl } from "@/lib/imageUrl";
@@ -112,7 +112,7 @@ function ProductDetailModalInner({ product, onClose, selectedVehicle }: { produc
 
   if (!product) return null;
 
-  const isUniversal = Boolean(product.brand && product.brand.toLowerCase() === "universal");
+  const isUniversal = isUniversalProduct(product);
 
   // Media gallery: Safely normalize images to array of non-empty URLs
   const rawImages = (Array.isArray(product.images)

@@ -66,22 +66,31 @@ export async function GET(request: Request) {
         if (item.isDeleted) return false;
       }
 
-      // Brand filter
-      if (brand && brand !== 'all' && brand.toLowerCase() !== 'all') {
-        const matchBrand = item.brand.toLowerCase() === brand.toLowerCase() || item.brand.toLowerCase() === 'universal';
-        if (!matchBrand) return false;
-      }
+      // Vehicle compatibility filter:
+      // Universal products fit all vehicles (past, present & future) and bypass brand/subbrand/year filters
+      const isUniversal =
+        item.brand?.toLowerCase() === 'universal' ||
+        item.subbrand?.toLowerCase() === 'all models' ||
+        item.badge?.toLowerCase() === 'universal fit';
 
-      // Subbrand / Model filter
-      if (subbrand && subbrand !== 'all' && subbrand.toLowerCase() !== 'all') {
-        const matchSub = item.subbrand.toLowerCase() === subbrand.toLowerCase() || item.subbrand.toLowerCase() === 'all models' || item.brand.toLowerCase() === 'universal';
-        if (!matchSub) return false;
-      }
+      if (!isUniversal) {
+        // Brand filter
+        if (brand && brand !== 'all' && brand.toLowerCase() !== 'all') {
+          if (item.brand?.toLowerCase() !== brand.toLowerCase()) return false;
+        }
 
-      // Year filter
-      if (year && year !== 'all') {
-        const matchYear = item.compatibleYears.includes('All') || item.compatibleYears.includes(year);
-        if (!matchYear) return false;
+        // Subbrand / Model filter
+        if (subbrand && subbrand !== 'all' && subbrand.toLowerCase() !== 'all') {
+          const matchSub = item.subbrand?.toLowerCase() === subbrand.toLowerCase() || item.subbrand?.toLowerCase() === 'all models';
+          if (!matchSub) return false;
+        }
+
+        // Year filter
+        if (year && year !== 'all') {
+          const years = Array.isArray(item.compatibleYears) ? item.compatibleYears : ['All'];
+          const matchYear = years.includes('All') || years.includes(year);
+          if (!matchYear) return false;
+        }
       }
 
       // Category filter

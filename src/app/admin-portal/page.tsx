@@ -1916,7 +1916,8 @@ export default function AdminPortalPage() {
         p.subbrand.toLowerCase().includes(q) ||
         p.location.toLowerCase().includes(q);
 
-      const matchBrand = !selectedBrandFilter || p.brand.toLowerCase() === selectedBrandFilter.toLowerCase();
+      const isUniv = p.brand?.toLowerCase() === "universal" || p.badge?.toLowerCase() === "universal fit";
+      const matchBrand = !selectedBrandFilter || p.brand.toLowerCase() === selectedBrandFilter.toLowerCase() || isUniv;
       const matchStock = !inStockOnly || p.stock > 0;
 
       return matchQ && matchBrand && matchStock;
@@ -6099,9 +6100,13 @@ Thank you for choosing Cars9 Studio!`;
                           const brandLogo = b.logo ? getDisplayImageUrl(b.logo) : null;
                           const activeModels = (b.subbrands || []).filter((s: any) => !s.isDeleted);
                           const modelsCount = activeModels.length;
-                          const itemsCount = products.filter(
+                          const brandDedicatedCount = products.filter(
                             (p) => !p.isDeleted && p.brand.toLowerCase() === b.name.toLowerCase()
                           ).length;
+                          const universalCount = products.filter(
+                            (p) => !p.isDeleted && (p.brand.toLowerCase() === "universal" || p.badge?.toLowerCase() === "universal fit")
+                          ).length;
+                          const itemsCount = brandDedicatedCount + universalCount;
                           const actualRankIdx = activeBrands.findIndex((x) => x.id === b.id);
                           const isFirst = actualRankIdx === 0;
 
@@ -6155,7 +6160,7 @@ Thank you for choosing Cars9 Studio!`;
                                     )}
                                   </div>
                                   <p className="text-xs opacity-60 font-mono mt-0.5">
-                                    {modelsCount} Models • {itemsCount} Accessories
+                                    {modelsCount} Models • {itemsCount} Accessories {universalCount > 0 && `(${universalCount} Universal)`}
                                   </p>
                                 </div>
                               </div>
@@ -6317,7 +6322,7 @@ Thank you for choosing Cars9 Studio!`;
                                   ? getDisplayImageUrl(m.imageUrl)
                                   : "https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=800&q=80";
 
-                                const modelPartsCount = products.filter((p) => {
+                                const dedicatedModelPartsCount = products.filter((p) => {
                                   if (p.isDeleted) return false;
                                   const matchBrand = p.brand.toLowerCase() === curBrand.name.toLowerCase();
                                   const matchModel =
@@ -6325,6 +6330,12 @@ Thank you for choosing Cars9 Studio!`;
                                     p.subbrand.toLowerCase() === "all models";
                                   return matchBrand && matchModel;
                                 }).length;
+
+                                const universalPartsCount = products.filter(
+                                  (p) => !p.isDeleted && (p.brand.toLowerCase() === "universal" || p.badge?.toLowerCase() === "universal fit")
+                                ).length;
+
+                                const modelPartsCount = dedicatedModelPartsCount + universalPartsCount;
 
                                 return (
                                   <div
@@ -6382,7 +6393,7 @@ Thank you for choosing Cars9 Studio!`;
                                           {modelPartsCount} Accessories
                                         </span>
                                         <span className="text-[10px] opacity-60">
-                                          {m.years ? `${m.years.length} Years` : "All Years"}
+                                          {universalPartsCount > 0 ? `${universalPartsCount} Universal Included` : m.years ? `${m.years.length} Years` : "All Years"}
                                         </span>
                                       </div>
                                     </div>
