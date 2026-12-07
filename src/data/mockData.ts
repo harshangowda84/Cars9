@@ -32,8 +32,13 @@ export const INTERNAL_SPEC_KEYS = new Set([
   "Installation Guide",
   "Installation Slot",
   "Compatible Vehicles",
+  "__Highlights",
   "bayTime",
 ]);
+
+export function isAutoDetailKey(key: string): boolean {
+  return /^Detail \d+$/i.test(key.trim());
+}
 
 /**
  * Safely normalizes specifications from object, JSON string, or double-encoded JSON string.
@@ -65,11 +70,46 @@ export function normalizeSpecifications(specs: unknown): Record<string, string> 
 }
 
 /**
- * Returns user-facing technical specification entries, excluding internal metadata keys.
+ * Returns user-facing key/value technical specification entries, excluding internal metadata and plain highlights.
  */
 export function getPublicTechnicalSpecs(specs: unknown): [string, string][] {
   const normalized = normalizeSpecifications(specs);
-  return Object.entries(normalized).filter(([k]) => !INTERNAL_SPEC_KEYS.has(k));
+  return Object.entries(normalized).filter(
+    ([k]) => !INTERNAL_SPEC_KEYS.has(k) && !isAutoDetailKey(k)
+  );
+}
+
+/**
+ * Returns plain-text technical highlight lines (saved without Key: Value format, plus any legacy Detail N entries).
+ */
+export function getPlainTechnicalHighlights(specs: unknown): string[] {
+  const normalized = normalizeSpecifications(specs);
+  const highlights: string[] = [];
+
+  if (normalized["__Highlights"]) {
+    try {
+      const parsed = JSON.parse(normalized["__Highlights"]);
+      if (Array.isArray(parsed)) {
+        for (const item of parsed) {
+          if (typeof item === "string" && item.trim()) {
+            highlights.push(item.trim());
+          }
+        }
+      }
+    } catch {
+      if (normalized["__Highlights"].trim()) {
+        highlights.push(normalized["__Highlights"].trim());
+      }
+    }
+  }
+
+  for (const [k, v] of Object.entries(normalized)) {
+    if (isAutoDetailKey(k) && v.trim()) {
+      highlights.push(v.trim());
+    }
+  }
+
+  return highlights;
 }
 
 /**

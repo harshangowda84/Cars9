@@ -10,6 +10,7 @@ import {
   getCompatibleVehicles,
   normalizeSpecifications,
   getPublicTechnicalSpecs,
+  getPlainTechnicalHighlights,
 } from "@/data/mockData";
 import { useCart } from "@/context/CartContext";
 import { useSettings } from "@/context/SettingsContext";
@@ -83,6 +84,7 @@ export default function ProductDetailPage() {
   const isMultiVehicle = isMultiVehicleProduct(product);
   const specsObj = normalizeSpecifications(product?.specifications);
   const publicSpecs = getPublicTechnicalSpecs(product?.specifications);
+  const plainHighlights = getPlainTechnicalHighlights(product?.specifications);
   const compatibleYearsText = Array.isArray(product?.compatibleYears)
     ? product.compatibleYears.join(", ")
     : typeof product?.compatibleYears === "string"
@@ -446,7 +448,7 @@ Please share custom quotation, studio bay availability & installation schedule.`
               </p>
 
               {/* Key Technical Highlights */}
-              {publicSpecs.length > 0 && (
+              {(publicSpecs.length > 0 || plainHighlights.length > 0) && (
                 <div className="space-y-2">
                   <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400 block">
                     Core Specifications
@@ -456,6 +458,12 @@ Please share custom quotation, studio bay availability & installation schedule.`
                       <div key={k} className="flex justify-between gap-4 py-2.5 px-4">
                         <span className="text-slate-500">{k}</span>
                         <span className="font-bold text-slate-900 dark:text-white text-right">{v}</span>
+                      </div>
+                    ))}
+                    {plainHighlights.slice(0, Math.max(0, 6 - publicSpecs.length)).map((hl, idx) => (
+                      <div key={`hl-${idx}`} className="flex items-center gap-2 py-2.5 px-4">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                        <span className="font-bold text-slate-900 dark:text-white">{hl}</span>
                       </div>
                     ))}
                   </div>
@@ -599,12 +607,18 @@ Please share custom quotation, studio bay availability & installation schedule.`
             </div>
 
             {activeTab === "specs" && settings.pdp_showSpecsTab !== false && (
-              publicSpecs.length > 0 ? (
+              (publicSpecs.length > 0 || plainHighlights.length > 0) ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
                   {publicSpecs.map(([key, val]) => (
                     <div key={key} className="p-4 rounded-2xl bg-white dark:bg-[#0f1523] border border-slate-200 dark:border-slate-800 flex justify-between gap-4">
                       <span className="text-slate-400 font-semibold">{key}</span>
                       <span className="font-bold text-slate-900 dark:text-white text-right">{val}</span>
+                    </div>
+                  ))}
+                  {plainHighlights.map((hl, idx) => (
+                    <div key={`full-hl-${idx}`} className="p-4 rounded-2xl bg-white dark:bg-[#0f1523] border border-slate-200 dark:border-slate-800 flex items-center gap-2.5">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                      <span className="font-bold text-slate-900 dark:text-white">{hl}</span>
                     </div>
                   ))}
                 </div>

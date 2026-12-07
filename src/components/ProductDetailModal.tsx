@@ -8,6 +8,7 @@ import {
   getCompatibleVehicles,
   normalizeSpecifications,
   getPublicTechnicalSpecs,
+  getPlainTechnicalHighlights,
 } from "@/data/mockData";
 import { useCart } from "@/context/CartContext";
 import { useSettings } from "@/context/SettingsContext";
@@ -171,6 +172,7 @@ function ProductDetailModalInner({ product, onClose, selectedVehicle }: { produc
   // Safely normalized specifications
   const specsObj = normalizeSpecifications(product.specifications);
   const publicSpecs = getPublicTechnicalSpecs(product.specifications);
+  const plainHighlights = getPlainTechnicalHighlights(product.specifications);
 
   const handleShareWhatsApp = () => {
     const vehicleText = selectedVehicle?.brand && selectedVehicle.brand !== "all" 
@@ -425,7 +427,7 @@ Please share custom quotation, studio bay availability & installation schedule.`
                 )}
 
                 {/* Specs Pill List (Admin On/Off Controlled) */}
-                {settings.pdp_showSpecsTab !== false && publicSpecs.length > 0 && (
+                {settings.pdp_showSpecsTab !== false && (publicSpecs.length > 0 || plainHighlights.length > 0) && (
                   <div className="space-y-1.5 pt-2">
                     <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
                       Technical Highlights
@@ -435,6 +437,12 @@ Please share custom quotation, studio bay availability & installation schedule.`
                         <div key={k} className="p-2 rounded-xl bg-slate-50 dark:bg-[#161e31] border border-slate-200/80 dark:border-slate-800">
                           <span className="text-slate-400 block text-[9px] uppercase">{k}</span>
                           <span className="font-bold text-slate-900 dark:text-white truncate block">{String(v)}</span>
+                        </div>
+                      ))}
+                      {plainHighlights.slice(0, Math.max(0, 6 - publicSpecs.length)).map((hl, idx) => (
+                        <div key={`hl-${idx}`} className="p-2 rounded-xl bg-slate-50 dark:bg-[#161e31] border border-slate-200/80 dark:border-slate-800 flex items-center gap-1.5 col-span-2 sm:col-span-1">
+                          <Check className="w-3 h-3 text-emerald-500 shrink-0" />
+                          <span className="font-bold text-slate-900 dark:text-white truncate block">{hl}</span>
                         </div>
                       ))}
                     </div>

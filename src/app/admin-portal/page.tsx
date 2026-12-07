@@ -8,6 +8,8 @@ import {
   Brand,
   VehicleFitment,
   INTERNAL_SPEC_KEYS,
+  isAutoDetailKey,
+  getPlainTechnicalHighlights,
   getCompatibleVehicles,
   isUniversalProduct as checkIsUniversalProduct,
   isMultiVehicleProduct,
@@ -1826,10 +1828,17 @@ export default function AdminPortalPage() {
       whatsInBox: part.specifications?.["In-The-Box"] || "1x Main Unit, 1x OEM Coupler Harness, 1x Studio Warranty Card",
       installationGuide: part.specifications?.["Installation Guide"] || "100% Plug-and-play coupler mating into factory sockets. Zero wire splicing required.",
       specs: part.specifications
-        ? Object.entries(part.specifications)
-            .filter(([k]) => !INTERNAL_SPEC_KEYS.has(k) && !["OEM Number", "Material", "Dimensions", "Weight", "Warranty"].includes(k))
-            .map(([k, v]) => `${k}: ${v}`)
-            .join("\n")
+        ? [
+            ...Object.entries(part.specifications)
+              .filter(
+                ([k]) =>
+                  !INTERNAL_SPEC_KEYS.has(k) &&
+                  !isAutoDetailKey(k) &&
+                  !["OEM Number", "Material", "Dimensions", "Weight", "Warranty"].includes(k)
+              )
+              .map(([k, v]) => `${k}: ${v}`),
+            ...getPlainTechnicalHighlights(part.specifications),
+          ].join("\n")
         : "",
       oemNumber: part.specifications?.oemNumber || part.specifications?.["OEM Number"] || "",
       material: part.specifications?.material || part.specifications?.["Material"] || "",
@@ -1848,7 +1857,7 @@ export default function AdminPortalPage() {
     try {
       const specObj: Record<string, string> = {};
       if (productForm.specs) {
-        let plainIdx = 1;
+        const plainHighlights: string[] = [];
         productForm.specs.split("\n").forEach((rawLine) => {
           const line = rawLine.trim();
           if (!line) return;
@@ -1867,12 +1876,17 @@ export default function AdminPortalPage() {
             k = line.slice(0, dashIdx).trim();
             v = line.slice(dashIdx + 3).trim();
           }
-          if (k && v) {
+          if (k && v && !isAutoDetailKey(k)) {
             specObj[k] = v;
+          } else if (k && v && isAutoDetailKey(k)) {
+            plainHighlights.push(v);
           } else {
-            specObj[`Detail ${plainIdx++}`] = line;
+            plainHighlights.push(line);
           }
         });
+        if (plainHighlights.length > 0) {
+          specObj["__Highlights"] = JSON.stringify(plainHighlights);
+        }
       }
       if (productForm.oemNumber) specObj["OEM Number"] = productForm.oemNumber;
       if (productForm.material) specObj["Material"] = productForm.material;
