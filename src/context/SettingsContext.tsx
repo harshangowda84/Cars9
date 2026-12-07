@@ -89,6 +89,8 @@ export interface SiteSettings {
   pdp_showQuantitySelector: boolean;
   pdp_showCompatibilityBanner: boolean;
   pdp_showBayTimeEstimate: boolean;
+  pdp_showCoreSpecs: boolean;
+  pdp_showWarrantyCard: boolean;
   pdp_showSpecsTab: boolean;
   pdp_showWhatsInBoxTab: boolean;
   pdp_showInstallationProtocolTab: boolean;
@@ -183,6 +185,8 @@ const defaultSettings: SiteSettings = {
   pdp_showQuantitySelector: true,
   pdp_showCompatibilityBanner: true,
   pdp_showBayTimeEstimate: true,
+  pdp_showCoreSpecs: true,
+  pdp_showWarrantyCard: true,
   pdp_showSpecsTab: true,
   pdp_showWhatsInBoxTab: true,
   pdp_showInstallationProtocolTab: true,

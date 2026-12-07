@@ -7793,6 +7793,118 @@ Thank you for choosing Cars9 Studio!`;
                 </button>
               </div>
 
+              <div className={`${cardClass} border rounded-3xl p-5 flex items-center justify-between gap-4`}>
+                <div className="space-y-1">
+                  <h4 className="font-bold text-sm flex items-center gap-2">
+                    <Sliders className="w-4 h-4 text-indigo-500" />
+                    <span>Core Specifications Summary Box</span>
+                  </h4>
+                  <p className="text-xs opacity-60">Shows the top technical specifications &amp; highlights summary card above Warranty.</p>
+                </div>
+                <button
+                  onClick={() => updateSetting("pdp_showCoreSpecs", settings.pdp_showCoreSpecs === false ? true : false)}
+                  className={`p-1.5 rounded-full transition ${settings.pdp_showCoreSpecs !== false ? "text-emerald-500" : "text-slate-400"}`}
+                >
+                  {settings.pdp_showCoreSpecs !== false ? <ToggleRight className="w-9 h-9" /> : <ToggleLeft className="w-9 h-9" />}
+                </button>
+              </div>
+
+              <div className={`${cardClass} border rounded-3xl p-5 flex items-center justify-between gap-4`}>
+                <div className="space-y-1">
+                  <h4 className="font-bold text-sm flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-emerald-500" />
+                    <span>Studio Warranty Card</span>
+                  </h4>
+                  <p className="text-xs opacity-60">Displays the on-site studio warranty duration badge on PDP.</p>
+                </div>
+                <button
+                  onClick={() => updateSetting("pdp_showWarrantyCard", settings.pdp_showWarrantyCard === false ? true : false)}
+                  className={`p-1.5 rounded-full transition ${settings.pdp_showWarrantyCard !== false ? "text-emerald-500" : "text-slate-400"}`}
+                >
+                  {settings.pdp_showWarrantyCard !== false ? <ToggleRight className="w-9 h-9" /> : <ToggleLeft className="w-9 h-9" />}
+                </button>
+              </div>
+
+              <div className={`${cardClass} border rounded-3xl p-5 flex items-center justify-between gap-4`}>
+                <div className="space-y-1">
+                  <h4 className="font-bold text-sm flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-amber-500" />
+                    <span>Installation Slot / Bay Time Estimate</span>
+                  </h4>
+                  <p className="text-xs opacity-60">Shows estimated installation bay time on PDP and Quick View.</p>
+                </div>
+                <button
+                  onClick={() => updateSetting("pdp_showBayTimeEstimate", settings.pdp_showBayTimeEstimate === false ? true : false)}
+                  className={`p-1.5 rounded-full transition ${settings.pdp_showBayTimeEstimate !== false ? "text-emerald-500" : "text-slate-400"}`}
+                >
+                  {settings.pdp_showBayTimeEstimate !== false ? <ToggleRight className="w-9 h-9" /> : <ToggleLeft className="w-9 h-9" />}
+                </button>
+              </div>
+
+              <div className={`${cardClass} border rounded-3xl p-5 flex items-center justify-between gap-4`}>
+                <div className="space-y-1">
+                  <h4 className="font-bold text-sm flex items-center gap-2">
+                    <FileCode className="w-4 h-4 text-blue-500" />
+                    <span>Full Specifications Tab</span>
+                  </h4>
+                  <p className="text-xs opacity-60">Controls the Full Specifications tab (and Quick View technical highlights).</p>
+                </div>
+                <button
+                  onClick={() => updateSetting("pdp_showSpecsTab", settings.pdp_showSpecsTab === false ? true : false)}
+                  className={`p-1.5 rounded-full transition ${settings.pdp_showSpecsTab !== false ? "text-emerald-500" : "text-slate-400"}`}
+                >
+                  {settings.pdp_showSpecsTab !== false ? <ToggleRight className="w-9 h-9" /> : <ToggleLeft className="w-9 h-9" />}
+                </button>
+              </div>
+
+              <div className={`${cardClass} border rounded-3xl p-5 flex items-center justify-between gap-4`}>
+                <div className="space-y-1">
+                  <h4 className="font-bold text-sm flex items-center gap-2">
+                    <Package className="w-4 h-4 text-red-500" />
+                    <span>What&apos;s In The Box Tab</span>
+                  </h4>
+                  <p className="text-xs opacity-60">Shows or hides the box contents breakdown tab on PDP.</p>
+                </div>
+                <button
+                  onClick={() => updateSetting("pdp_showWhatsInBoxTab", settings.pdp_showWhatsInBoxTab === false ? true : false)}
+                  className={`p-1.5 rounded-full transition ${settings.pdp_showWhatsInBoxTab !== false ? "text-emerald-500" : "text-slate-400"}`}
+                >
+                  {settings.pdp_showWhatsInBoxTab !== false ? <ToggleRight className="w-9 h-9" /> : <ToggleLeft className="w-9 h-9" />}
+                </button>
+              </div>
+
+              <div className={`${cardClass} border rounded-3xl p-5 flex items-center justify-between gap-4`}>
+                <div className="space-y-1">
+                  <h4 className="font-bold text-sm flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-teal-500" />
+                    <span>Studio Bay Installation Protocol Tab</span>
+                  </h4>
+                  <p className="text-xs opacity-60">Shows or hides the installation protocol &amp; guide tab on PDP.</p>
+                </div>
+                <button
+                  onClick={() => updateSetting("pdp_showInstallationProtocolTab", settings.pdp_showInstallationProtocolTab === false ? true : false)}
+                  className={`p-1.5 rounded-full transition ${settings.pdp_showInstallationProtocolTab !== false ? "text-emerald-500" : "text-slate-400"}`}
+                >
+                  {settings.pdp_showInstallationProtocolTab !== false ? <ToggleRight className="w-9 h-9" /> : <ToggleLeft className="w-9 h-9" />}
+                </button>
+              </div>
+
+              <div className={`${cardClass} border rounded-3xl p-5 flex items-center justify-between gap-4`}>
+                <div className="space-y-1">
+                  <h4 className="font-bold text-sm flex items-center gap-2">
+                    <Layers className="w-4 h-4 text-purple-500" />
+                    <span>Related Accessories Section</span>
+                  </h4>
+                  <p className="text-xs opacity-60">Shows or hides the &ldquo;Related Accessories&rdquo; grid at the bottom of PDP.</p>
+                </div>
+                <button
+                  onClick={() => updateSetting("pdp_showRelatedProducts", settings.pdp_showRelatedProducts === false ? true : false)}
+                  className={`p-1.5 rounded-full transition ${settings.pdp_showRelatedProducts !== false ? "text-emerald-500" : "text-slate-400"}`}
+                >
+                  {settings.pdp_showRelatedProducts !== false ? <ToggleRight className="w-9 h-9" /> : <ToggleLeft className="w-9 h-9" />}
+                </button>
+              </div>
+
               {/* PDP Auto-Play Gallery Slideshow & Timer Box */}
               <div className={`${cardClass} border rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:col-span-2`}>
                 <div className="space-y-1">

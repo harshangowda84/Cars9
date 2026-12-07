@@ -100,6 +100,8 @@ const defaultSettings: Record<string, any> = {
   pdp_showQuantitySelector: true,
   pdp_showCompatibilityBanner: true,
   pdp_showBayTimeEstimate: true,
+  pdp_showCoreSpecs: true,
+  pdp_showWarrantyCard: true,
   pdp_showSpecsTab: true,
   pdp_showWhatsInBoxTab: true,
   pdp_showInstallationProtocolTab: true,

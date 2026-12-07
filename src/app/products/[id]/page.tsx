@@ -448,7 +448,7 @@ Please share custom quotation, studio bay availability & installation schedule.`
               </p>
 
               {/* Key Technical Highlights */}
-              {(publicSpecs.length > 0 || plainHighlights.length > 0) && (
+              {settings.pdp_showCoreSpecs !== false && (publicSpecs.length > 0 || plainHighlights.length > 0) && (
                 <div className="space-y-2">
                   <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400 block">
                     Core Specifications
@@ -471,22 +471,26 @@ Please share custom quotation, studio bay availability & installation schedule.`
               )}
 
               {/* Warranty and Installation Time (Admin On/Off Controlled) */}
-              <div className="grid grid-cols-2 gap-3 text-xs font-mono">
-                <div className="p-3.5 rounded-2xl bg-white dark:bg-[#0f1523] border border-slate-200 dark:border-slate-800">
-                  <span className="block text-[10px] text-slate-400 uppercase font-bold">Studio Warranty</span>
-                  <span className="font-bold text-slate-900 dark:text-white text-xs">
-                    {specsObj["Warranty"] ? `${specsObj["Warranty"]} On-Site` : `${product.warrantyMonths || 12} Months On-Site`}
-                  </span>
+              {(settings.pdp_showWarrantyCard !== false || settings.pdp_showBayTimeEstimate !== false) && (
+                <div className="grid grid-cols-2 gap-3 text-xs font-mono">
+                  {settings.pdp_showWarrantyCard !== false && (
+                    <div className="p-3.5 rounded-2xl bg-white dark:bg-[#0f1523] border border-slate-200 dark:border-slate-800">
+                      <span className="block text-[10px] text-slate-400 uppercase font-bold">Studio Warranty</span>
+                      <span className="font-bold text-slate-900 dark:text-white text-xs">
+                        {specsObj["Warranty"] ? `${specsObj["Warranty"]} On-Site` : `${product.warrantyMonths || 12} Months On-Site`}
+                      </span>
+                    </div>
+                  )}
+                  {settings.pdp_showBayTimeEstimate !== false && (
+                    <div className="p-3.5 rounded-2xl bg-white dark:bg-[#0f1523] border border-slate-200 dark:border-slate-800">
+                      <span className="block text-[10px] text-slate-400 uppercase font-bold">Installation Slot</span>
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400 text-xs">
+                        {specsObj["Installation Slot"] || specsObj["bayTime"] || "Approx 60–90 Mins Bay Time"}
+                      </span>
+                    </div>
+                  )}
                 </div>
-                {settings.pdp_showBayTimeEstimate !== false && (
-                  <div className="p-3.5 rounded-2xl bg-white dark:bg-[#0f1523] border border-slate-200 dark:border-slate-800">
-                    <span className="block text-[10px] text-slate-400 uppercase font-bold">Installation Slot</span>
-                    <span className="font-bold text-emerald-600 dark:text-emerald-400 text-xs">
-                      {specsObj["Installation Slot"] || specsObj["bayTime"] || "Approx 60–90 Mins Bay Time"}
-                    </span>
-                  </div>
-                )}
-              </div>
+              )}
 
             </div>
 
