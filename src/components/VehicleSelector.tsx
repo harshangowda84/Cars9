@@ -116,7 +116,7 @@ export function VehicleSelector({
 
   return (
     <div className="w-full relative z-20 mt-3 sm:mt-5 px-1.5 sm:px-4">
-      <div className="max-w-6xl mx-auto rounded-2xl sm:rounded-3xl p-3 sm:p-5 bg-white/95 dark:bg-[#0c1019]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-slate-800 shadow-xl transition-all">
+      <div className="w-full rounded-2xl sm:rounded-3xl p-3 sm:p-5 lg:p-6 bg-white/95 dark:bg-[#0c1019]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-slate-800 shadow-xl transition-all">
         
         {/* ================================================================= */}
         {/* VIEW 1: BRAND CARDS SELECTOR (Step 1)                            */}
@@ -144,8 +144,8 @@ export function VehicleSelector({
               visibleBrands.length <= 2 
                 ? "grid-cols-2 max-w-sm sm:max-w-md mx-auto" 
                 : visibleBrands.length <= 4 
-                  ? "grid-cols-2 sm:grid-cols-4 max-w-3xl mx-auto" 
-                  : "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
+                  ? "grid-cols-2 sm:grid-cols-4 max-w-4xl mx-auto" 
+                  : "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-8"
             }`}>
               {visibleBrands.map((brand) => {
                 const isSelected = selectedBrand.toLowerCase() === brand.name.toLowerCase();
@@ -256,7 +256,7 @@ export function VehicleSelector({
               <div className={`grid gap-2.5 sm:gap-3.5 ${
                 availableModels.length <= 2 
                   ? "grid-cols-2 max-w-lg mx-auto" 
-                  : "grid-cols-2 sm:grid-cols-3 md:grid-cols-4"
+                  : "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
               }`}>
                 {availableModels.map((model) => {
                   const isSelected = selectedModel.toLowerCase() === model.name.toLowerCase();

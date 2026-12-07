@@ -214,7 +214,7 @@ function HomeContent() {
       />
 
       {/* 2. Main Page Content Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-2.5 sm:px-6 lg:px-8 py-2 sm:py-4 space-y-3 sm:space-y-5">
+      <main className="flex-1 max-w-[1920px] w-full mx-auto px-2.5 sm:px-6 lg:px-8 2xl:px-12 py-2 sm:py-4 space-y-3 sm:space-y-5">
         {searchQuery.trim().length > 0 ? (
           /* ========================================================================= */
           /* DEDICATED SEARCH RESULTS PAGE VIEW */

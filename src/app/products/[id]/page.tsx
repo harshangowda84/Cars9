@@ -190,7 +190,7 @@ Please share custom quotation, studio bay availability & installation schedule.`
       <Navbar searchQuery="" onSearchChange={() => {}} />
 
       {/* Main PDP Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
+      <main className="flex-1 max-w-[1920px] w-full mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 py-8 space-y-12">
         
         {/* Breadcrumb Navigation */}
         <div className="flex items-center gap-2 text-xs font-mono text-slate-400">

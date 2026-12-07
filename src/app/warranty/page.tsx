@@ -68,8 +68,8 @@ export default function PublicWarrantyPage() {
     <div className="min-h-screen bg-slate-50 dark:bg-[#080b11] text-slate-900 dark:text-slate-100 flex flex-col font-sans">
       
       {/* Top Header */}
-      <header className="sticky top-0 z-40 bg-white/80 dark:bg-[#080b11]/85 backdrop-blur-xl border-b border-slate-200 dark:border-slate-800 px-4 sm:px-8 py-4">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
+      <header className="sticky top-0 z-40 bg-white/80 dark:bg-[#080b11]/85 backdrop-blur-xl border-b border-slate-200 dark:border-slate-800 px-4 sm:px-8 2xl:px-12 py-4">
+        <div className="max-w-[1920px] w-full mx-auto flex items-center justify-between">
           <Link
             href="/"
             className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-white dark:bg-[#0f1523] border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-400 transition"
@@ -83,7 +83,7 @@ export default function PublicWarrantyPage() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
         
         {/* Hero Search Section */}
         <div className="text-center space-y-3 max-w-xl mx-auto">

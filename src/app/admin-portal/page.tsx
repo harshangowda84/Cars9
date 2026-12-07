@@ -3775,7 +3775,7 @@ Thank you for choosing Cars9 Studio!`;
       )}
 
       {/* Main Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
+      <main className="flex-1 max-w-[1920px] w-full mx-auto p-4 sm:p-6 lg:p-8 2xl:px-12">
         
         {/* ================================================================= */}
         {/* TAB 1: HERO BANNERS (Admin Only)                                  */}
@@ -7821,7 +7821,7 @@ Thank you for choosing Cars9 Studio!`;
         {/* TAB 8: BRANDING & FOOTER CONTROLS (Admin Only)                    */}
         {/* ================================================================= */}
         {activeTab === "branding_footer" && authRole === "admin" && (
-          <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in duration-200">
+          <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in duration-200">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h2 className="text-xl font-bold flex items-center gap-2">
@@ -8671,7 +8671,7 @@ Thank you for choosing Cars9 Studio!`;
         {/* TAB 9: SECURITY & PASSWORDS CONTROL (Admin Only)                  */}
         {/* ================================================================= */}
         {activeTab === "security" && authRole === "admin" && (
-          <div className="max-w-4xl mx-auto space-y-6">
+          <div className="max-w-6xl mx-auto space-y-6">
             <div>
               <h2 className="text-xl font-bold">Studio Passwords & Staff Easy Entry Control</h2>
               <p className="text-xs opacity-60 mt-0.5">
@@ -8934,7 +8934,7 @@ Thank you for choosing Cars9 Studio!`;
         {/* TAB 8: TELEGRAM CDN & MEDIA ASSET HUB                             */}
         {/* ================================================================= */}
         {activeTab === "uploader" && authRole === "admin" && (
-          <div className="max-w-4xl mx-auto space-y-6">
+          <div className="max-w-6xl mx-auto space-y-6">
             
             {/* Header & Architecture Card */}
             <div className={`${cardClass} border rounded-3xl p-6 sm:p-8 space-y-4`}>

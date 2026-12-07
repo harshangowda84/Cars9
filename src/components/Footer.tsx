@@ -57,7 +57,7 @@ export function Footer({ onSelectCategory }: FooterProps) {
 
   return (
     <footer className="mt-16 sm:mt-20 border-t border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-[#0a0e18]/80 backdrop-blur-xl pt-12 sm:pt-14 pb-8 sm:pb-10 text-xs text-slate-500 dark:text-slate-400">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1920px] w-full mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12">
         
         {/* Top 4 Columns Grid */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 sm:gap-10 pb-10 sm:pb-12 border-b border-slate-200 dark:border-slate-800">

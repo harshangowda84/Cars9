@@ -51,14 +51,14 @@ export function Navbar({ searchQuery, onSearchChange, searchResults = [], onSele
 
   return (
     <header className="sticky top-0 z-40 w-full backdrop-blur-xl bg-white/80 dark:bg-[#080b11]/85 border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+      <div className="max-w-[1920px] w-full mx-auto px-3 sm:px-6 lg:px-8 2xl:px-12">
         <div className="flex items-center justify-between h-15 sm:h-20 gap-2 sm:gap-6">
           
           {/* Brand Logo Lockup */}
           <Cars9Logo size="md" />
 
           {/* Global Search Bar */}
-          <div ref={searchContainerRef} className="relative flex-1 max-w-lg hidden md:block">
+          <div ref={searchContainerRef} className="relative flex-1 max-w-lg xl:max-w-2xl hidden md:block">
             <form onSubmit={handleSearchSubmit} className="relative">
               <input
                 type="text"
