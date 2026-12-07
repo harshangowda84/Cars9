@@ -3,6 +3,23 @@ import { db } from '@/db';
 import { parts } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 
+function safeParseJson<T>(val: any, fallback: T): T {
+  if (val === null || val === undefined) return fallback;
+  let current = val;
+  for (let i = 0; i < 2; i++) {
+    if (typeof current === 'string') {
+      const trimmed = current.trim();
+      if (!trimmed) return fallback;
+      try {
+        current = JSON.parse(trimmed);
+      } catch {
+        return fallback;
+      }
+    }
+  }
+  return (current ?? fallback) as T;
+}
+
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
@@ -12,11 +29,15 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     }
 
     const p = existing[0];
+    const parsedImages = safeParseJson<string[]>(p.images, p.imageUrl ? [p.imageUrl] : []);
+    const parsedYears = safeParseJson<string[]>(p.compatibleYears, ['All']);
+    const parsedSpecs = safeParseJson<Record<string, string>>(p.specifications, {});
+
     const formatted = {
       ...p,
-      images: p.images ? (typeof p.images === 'string' ? JSON.parse(p.images) : p.images) : (p.imageUrl ? [p.imageUrl] : []),
-      compatibleYears: p.compatibleYears ? (typeof p.compatibleYears === 'string' ? JSON.parse(p.compatibleYears) : p.compatibleYears) : ['All'],
-      specifications: p.specifications ? (typeof p.specifications === 'string' ? JSON.parse(p.specifications) : p.specifications) : {},
+      images: Array.isArray(parsedImages) ? parsedImages : (p.imageUrl ? [p.imageUrl] : []),
+      compatibleYears: Array.isArray(parsedYears) ? parsedYears : ['All'],
+      specifications: (parsedSpecs && typeof parsedSpecs === 'object' && !Array.isArray(parsedSpecs)) ? parsedSpecs : {},
     };
 
     return NextResponse.json(formatted);

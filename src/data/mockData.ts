@@ -20,6 +20,84 @@ export interface CarPart {
   deletedAt?: string;
 }
 
+export interface VehicleFitment {
+  brand: string;
+  model: string;
+}
+
+export const INTERNAL_SPEC_KEYS = new Set([
+  "Warranty Value",
+  "Warranty Unit",
+  "In-The-Box",
+  "Installation Guide",
+  "Installation Slot",
+  "Compatible Vehicles",
+  "bayTime",
+]);
+
+/**
+ * Safely normalizes specifications from object, JSON string, or double-encoded JSON string.
+ */
+export function normalizeSpecifications(specs: unknown): Record<string, string> {
+  if (!specs) return {};
+  let parsed: any = specs;
+  for (let i = 0; i < 2; i++) {
+    if (typeof parsed === "string") {
+      const trimmed = parsed.trim();
+      if (!trimmed) return {};
+      try {
+        parsed = JSON.parse(trimmed);
+      } catch {
+        return {};
+      }
+    }
+  }
+  if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (v !== undefined && v !== null && String(v).trim() !== "") {
+        out[k] = typeof v === "object" ? JSON.stringify(v) : String(v);
+      }
+    }
+    return out;
+  }
+  return {};
+}
+
+/**
+ * Returns user-facing technical specification entries, excluding internal metadata keys.
+ */
+export function getPublicTechnicalSpecs(specs: unknown): [string, string][] {
+  const normalized = normalizeSpecifications(specs);
+  return Object.entries(normalized).filter(([k]) => !INTERNAL_SPEC_KEYS.has(k));
+}
+
+/**
+ * Extracts multi-vehicle fitments stored in specifications["Compatible Vehicles"].
+ */
+export function getCompatibleVehicles(
+  p: { specifications?: unknown } | null | undefined
+): VehicleFitment[] {
+  if (!p) return [];
+  const specs = normalizeSpecifications(p.specifications);
+  const raw = specs["Compatible Vehicles"];
+  if (!raw) return [];
+  try {
+    const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (Array.isArray(parsed)) {
+      return parsed
+        .filter((v: any) => v && typeof v.brand === "string" && v.brand.trim().length > 0)
+        .map((v: any) => ({
+          brand: v.brand.trim(),
+          model: typeof v.model === "string" && v.model.trim() ? v.model.trim() : "All Models",
+        }));
+    }
+  } catch {
+    // Ignore malformed compatible vehicles JSON
+  }
+  return [];
+}
+
 /**
  * Checks if a product is a Universal Fit accessory.
  * Universal accessories automatically fit and apply to every car brand, model, and year,
@@ -30,14 +108,23 @@ export function isUniversalProduct(
 ): boolean {
   if (!p) return false;
   const brand = (p.brand || "").toLowerCase().trim();
-  const subbrand = (p.subbrand || "").toLowerCase().trim();
   const badge = (p.badge || "").toLowerCase().trim();
-  return brand === "universal" || subbrand === "all models" || badge === "universal fit";
+  return brand === "universal" || badge === "universal fit";
+}
+
+/**
+ * Checks if a product targets multiple specific vehicles (not universal).
+ */
+export function isMultiVehicleProduct(
+  p: { brand?: string | null; subbrand?: string | null; badge?: string | null; specifications?: unknown } | null | undefined
+): boolean {
+  if (!p || isUniversalProduct(p)) return false;
+  return getCompatibleVehicles(p).length > 0;
 }
 
 /**
  * Checks if a product is compatible with a selected car brand, model, and year.
- * Universal products automatically match any vehicle selection (past, present, or future).
+ * Supports Universal, Multi-Vehicle, and Single-Vehicle fitments.
  */
 export function isProductCompatibleWithVehicle(
   p: CarPart | null | undefined,
@@ -48,26 +135,42 @@ export function isProductCompatibleWithVehicle(
   if (!p || p.isDeleted) return false;
   if (isUniversalProduct(p)) return true;
 
-  // 1. Brand match
-  if (selectedBrand && selectedBrand !== "all" && selectedBrand.toLowerCase() !== "all") {
-    if ((p.brand || "").toLowerCase() !== selectedBrand.toLowerCase()) {
-      return false;
-    }
-  }
+  const hasBrandFilter = Boolean(selectedBrand && selectedBrand !== "all" && selectedBrand.toLowerCase() !== "all");
+  const hasModelFilter = Boolean(selectedModel && selectedModel !== "all" && selectedModel.toLowerCase() !== "all");
+  const hasYearFilter = Boolean(selectedYear && selectedYear !== "all" && selectedYear.toLowerCase() !== "all");
 
-  // 2. Model match
-  if (selectedModel && selectedModel !== "all" && selectedModel.toLowerCase() !== "all") {
-    const sub = (p.subbrand || "").toLowerCase();
-    const targetModel = selectedModel.toLowerCase();
-    if (sub !== targetModel && sub !== "all models") {
-      return false;
-    }
-  }
-
-  // 3. Year match
-  if (selectedYear && selectedYear !== "all" && selectedYear.toLowerCase() !== "all") {
+  // Year match applies to both multi-vehicle and single-vehicle products
+  if (hasYearFilter && selectedYear) {
     const years = Array.isArray(p.compatibleYears) ? p.compatibleYears : ["All"];
     if (!years.includes("All") && !years.includes(selectedYear)) {
+      return false;
+    }
+  }
+
+  const multiVehicles = getCompatibleVehicles(p);
+  if (multiVehicles.length > 0) {
+    if (!hasBrandFilter && !hasModelFilter) return true;
+    return multiVehicles.some((v) => {
+      const brandOk = !hasBrandFilter || v.brand.toLowerCase() === selectedBrand!.toLowerCase();
+      const modelOk =
+        !hasModelFilter ||
+        v.model.toLowerCase() === selectedModel!.toLowerCase() ||
+        v.model.toLowerCase() === "all models";
+      return brandOk && modelOk;
+    });
+  }
+
+  // Single-vehicle match
+  if (hasBrandFilter) {
+    if ((p.brand || "").toLowerCase() !== selectedBrand!.toLowerCase()) {
+      return false;
+    }
+  }
+
+  if (hasModelFilter) {
+    const sub = (p.subbrand || "").toLowerCase();
+    const targetModel = selectedModel!.toLowerCase();
+    if (sub !== targetModel && sub !== "all models") {
       return false;
     }
   }

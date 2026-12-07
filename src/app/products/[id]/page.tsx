@@ -3,7 +3,14 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { CarPart, isUniversalProduct } from "@/data/mockData";
+import {
+  CarPart,
+  isUniversalProduct,
+  isMultiVehicleProduct,
+  getCompatibleVehicles,
+  normalizeSpecifications,
+  getPublicTechnicalSpecs,
+} from "@/data/mockData";
 import { useCart } from "@/context/CartContext";
 import { useSettings } from "@/context/SettingsContext";
 import { Navbar } from "@/components/Navbar";
@@ -72,6 +79,10 @@ export default function ProductDetailPage() {
     : [product?.imageUrl || "/images/placeholder.jpg"];
 
   const isUniversal = isUniversalProduct(product);
+  const compatibleVehicles = getCompatibleVehicles(product);
+  const isMultiVehicle = isMultiVehicleProduct(product);
+  const specsObj = normalizeSpecifications(product?.specifications);
+  const publicSpecs = getPublicTechnicalSpecs(product?.specifications);
   const compatibleYearsText = Array.isArray(product?.compatibleYears)
     ? product.compatibleYears.join(", ")
     : typeof product?.compatibleYears === "string"
@@ -393,6 +404,25 @@ Please share custom quotation, studio bay availability & installation schedule.`
                           Tested & verified compatible across all vehicle makes, models, and years with standard mounting and OEM coupler integration.
                         </div>
                       </>
+                    ) : isMultiVehicle ? (
+                      <>
+                        Compatible Vehicles ({compatibleVehicles.length}):
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {compatibleVehicles.map((v, idx) => (
+                            <span
+                              key={`${v.brand}-${v.model}-${idx}`}
+                              className="px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-bold text-emerald-800 dark:text-emerald-200"
+                            >
+                              {v.brand} • {v.model}
+                            </span>
+                          ))}
+                        </div>
+                        {compatibleYearsText && (
+                          <div className="mt-2 text-[11px] text-emerald-800 dark:text-emerald-400">
+                            Compatible Model Years: {compatibleYearsText}
+                          </div>
+                        )}
+                      </>
                     ) : (
                       <>
                         Engineered specifically for: <strong>{product.brand || "Vehicle"} {product.subbrand || ""}</strong>
@@ -416,14 +446,14 @@ Please share custom quotation, studio bay availability & installation schedule.`
               </p>
 
               {/* Key Technical Highlights */}
-              {product.specifications && Object.keys(product.specifications).length > 0 && (
+              {publicSpecs.length > 0 && (
                 <div className="space-y-2">
                   <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400 block">
                     Core Specifications
                   </span>
                   <div className="rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 text-xs font-mono bg-white dark:bg-[#0f1523]">
-                    {Object.entries(product.specifications).slice(0, 5).map(([k, v]) => (
-                      <div key={k} className="flex justify-between py-2.5 px-4">
+                    {publicSpecs.slice(0, 6).map(([k, v]) => (
+                      <div key={k} className="flex justify-between gap-4 py-2.5 px-4">
                         <span className="text-slate-500">{k}</span>
                         <span className="font-bold text-slate-900 dark:text-white text-right">{v}</span>
                       </div>
@@ -437,14 +467,14 @@ Please share custom quotation, studio bay availability & installation schedule.`
                 <div className="p-3.5 rounded-2xl bg-white dark:bg-[#0f1523] border border-slate-200 dark:border-slate-800">
                   <span className="block text-[10px] text-slate-400 uppercase font-bold">Studio Warranty</span>
                   <span className="font-bold text-slate-900 dark:text-white text-xs">
-                    {product.specifications?.["Warranty"] ? `${product.specifications["Warranty"]} On-Site` : `${product.warrantyMonths || 12} Months On-Site`}
+                    {specsObj["Warranty"] ? `${specsObj["Warranty"]} On-Site` : `${product.warrantyMonths || 12} Months On-Site`}
                   </span>
                 </div>
                 {settings.pdp_showBayTimeEstimate !== false && (
                   <div className="p-3.5 rounded-2xl bg-white dark:bg-[#0f1523] border border-slate-200 dark:border-slate-800">
                     <span className="block text-[10px] text-slate-400 uppercase font-bold">Installation Slot</span>
                     <span className="font-bold text-emerald-600 dark:text-emerald-400 text-xs">
-                      Approx 60–90 Mins Bay Time
+                      {specsObj["Installation Slot"] || specsObj["bayTime"] || "Approx 60–90 Mins Bay Time"}
                     </span>
                   </div>
                 )}
@@ -569,40 +599,64 @@ Please share custom quotation, studio bay availability & installation schedule.`
             </div>
 
             {activeTab === "specs" && settings.pdp_showSpecsTab !== false && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
-                {product.specifications && Object.entries(product.specifications).map(([key, val]) => (
-                  <div key={key} className="p-4 rounded-2xl bg-white dark:bg-[#0f1523] border border-slate-200 dark:border-slate-800 flex justify-between">
-                    <span className="text-slate-400 font-semibold">{key}</span>
-                    <span className="font-bold text-slate-900 dark:text-white text-right">{val}</span>
-                  </div>
-                ))}
-              </div>
+              publicSpecs.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
+                  {publicSpecs.map(([key, val]) => (
+                    <div key={key} className="p-4 rounded-2xl bg-white dark:bg-[#0f1523] border border-slate-200 dark:border-slate-800 flex justify-between gap-4">
+                      <span className="text-slate-400 font-semibold">{key}</span>
+                      <span className="font-bold text-slate-900 dark:text-white text-right">{val}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-6 rounded-3xl bg-white dark:bg-[#0f1523] border border-slate-200 dark:border-slate-800 text-xs font-mono text-slate-500">
+                  No additional technical specifications listed for this accessory. Contact our studio team for detailed wiring or fitment sheets.
+                </div>
+              )
             )}
 
             {activeTab === "inbox" && settings.pdp_showWhatsInBoxTab !== false && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                <div className="p-5 rounded-3xl bg-white dark:bg-[#0f1523] border border-slate-200 dark:border-slate-800 space-y-2">
-                  <Package className="w-5 h-5 text-red-500" />
-                  <span className="font-bold block text-slate-900 dark:text-white">Main Component</span>
-                  <p className="text-slate-500 dark:text-slate-400 text-[11px] leading-relaxed">
-                    1x {product.name} with factory inspection seal and component serial number.
-                  </p>
+              specsObj["In-The-Box"] ? (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                  {specsObj["In-The-Box"]
+                    .split(/[\n,]+/)
+                    .map((item) => item.trim())
+                    .filter(Boolean)
+                    .map((boxItem, idx) => (
+                      <div key={idx} className="p-5 rounded-3xl bg-white dark:bg-[#0f1523] border border-slate-200 dark:border-slate-800 space-y-2">
+                        <Package className="w-5 h-5 text-red-500" />
+                        <span className="font-bold block text-slate-900 dark:text-white">Item #{idx + 1}</span>
+                        <p className="text-slate-600 dark:text-slate-300 text-xs font-medium leading-relaxed">
+                          {boxItem}
+                        </p>
+                      </div>
+                    ))}
                 </div>
-                <div className="p-5 rounded-3xl bg-white dark:bg-[#0f1523] border border-slate-200 dark:border-slate-800 space-y-2">
-                  <Wrench className="w-5 h-5 text-emerald-500" />
-                  <span className="font-bold block text-slate-900 dark:text-white">OEM Coupler Harness</span>
-                  <p className="text-slate-500 dark:text-slate-400 text-[11px] leading-relaxed">
-                    Dedicated plug-and-play wiring harness specifically pinned for {product.brand} {product.subbrand}.
-                  </p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                  <div className="p-5 rounded-3xl bg-white dark:bg-[#0f1523] border border-slate-200 dark:border-slate-800 space-y-2">
+                    <Package className="w-5 h-5 text-red-500" />
+                    <span className="font-bold block text-slate-900 dark:text-white">Main Component</span>
+                    <p className="text-slate-500 dark:text-slate-400 text-[11px] leading-relaxed">
+                      1x {product.name} with factory inspection seal and component serial number.
+                    </p>
+                  </div>
+                  <div className="p-5 rounded-3xl bg-white dark:bg-[#0f1523] border border-slate-200 dark:border-slate-800 space-y-2">
+                    <Wrench className="w-5 h-5 text-emerald-500" />
+                    <span className="font-bold block text-slate-900 dark:text-white">OEM Coupler Harness</span>
+                    <p className="text-slate-500 dark:text-slate-400 text-[11px] leading-relaxed">
+                      Dedicated plug-and-play wiring harness specifically pinned for {isUniversal ? "Universal Fitment" : isMultiVehicle ? "all listed compatible vehicles" : `${product.brand} ${product.subbrand}`}.
+                    </p>
+                  </div>
+                  <div className="p-5 rounded-3xl bg-white dark:bg-[#0f1523] border border-slate-200 dark:border-slate-800 space-y-2">
+                    <Award className="w-5 h-5 text-amber-500" />
+                    <span className="font-bold block text-slate-900 dark:text-white">Studio Warranty Certificate</span>
+                    <p className="text-slate-500 dark:text-slate-400 text-[11px] leading-relaxed">
+                      Official Cars9 on-site warranty card with QR code registration and digital guarantee.
+                    </p>
+                  </div>
                 </div>
-                <div className="p-5 rounded-3xl bg-white dark:bg-[#0f1523] border border-slate-200 dark:border-slate-800 space-y-2">
-                  <Award className="w-5 h-5 text-amber-500" />
-                  <span className="font-bold block text-slate-900 dark:text-white">Studio Warranty Certificate</span>
-                  <p className="text-slate-500 dark:text-slate-400 text-[11px] leading-relaxed">
-                    Official Cars9 on-site warranty card with QR code registration and digital guarantee.
-                  </p>
-                </div>
-              </div>
+              )
             )}
 
             {activeTab === "installation" && settings.pdp_showInstallationProtocolTab !== false && (
@@ -610,6 +664,11 @@ Please share custom quotation, studio bay availability & installation schedule.`
                 <h3 className="font-bold text-sm text-slate-900 dark:text-white">
                   Cars9 Studio Bay Zero Wire Slicing Protocol
                 </h3>
+                {specsObj["Installation Guide"] && (
+                  <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-900 dark:text-emerald-200 font-medium leading-relaxed">
+                    {specsObj["Installation Guide"]}
+                  </div>
+                )}
                 <p className="text-slate-500 dark:text-slate-400 leading-relaxed">
                   All installations are carried out inside closed, dust-controlled studio bays by certified master technicians. Every harness is routed along factory cable channels using automotive-grade Tesa cloth tape to prevent rattling and vibrations.
                 </p>

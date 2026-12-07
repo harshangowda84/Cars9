@@ -2,7 +2,17 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { Banner, CarPart, Brand } from "@/data/mockData";
+import {
+  Banner,
+  CarPart,
+  Brand,
+  VehicleFitment,
+  INTERNAL_SPEC_KEYS,
+  getCompatibleVehicles,
+  isUniversalProduct as checkIsUniversalProduct,
+  isMultiVehicleProduct,
+  isProductCompatibleWithVehicle,
+} from "@/data/mockData";
 import { useSettings } from "@/context/SettingsContext";
 import { useTheme } from "@/context/ThemeContext";
 import { 
@@ -23,6 +33,7 @@ import {
   Eye, 
   EyeOff, 
   Car, 
+  Layers,
   Save, 
   RefreshCw,
   ExternalLink,
@@ -252,8 +263,11 @@ export default function AdminPortalPage() {
   const [newYearInput, setNewYearInput] = useState("");
   const [showAddYearInput, setShowAddYearInput] = useState(false);
 
-  // Universal Product Toggle in Product Modal
-  const [isUniversalProduct, setIsUniversalProduct] = useState(false);
+  // Vehicle Fitment Mode in Product Modal ("single" | "multi" | "universal")
+  const [fitmentMode, setFitmentMode] = useState<"single" | "multi" | "universal">("single");
+  const [selectedVehicles, setSelectedVehicles] = useState<VehicleFitment[]>([]);
+  const [multiPickerBrand, setMultiPickerBrand] = useState<string>("Toyota");
+  const isUniversalProduct = fitmentMode === "universal";
 
   const [productForm, setProductForm] = useState({
     name: "",
@@ -1745,13 +1759,27 @@ export default function AdminPortalPage() {
     setShowManageCategories(false);
     setEditingCategoryOldName(null);
     setShowAddYearInput(false);
-    setIsUniversalProduct(false);
+    setFitmentMode("single");
+    setSelectedVehicles([]);
+    setMultiPickerBrand(defaultBrand);
     setShowProductModal(true);
   };
 
   const openEditProductModal = (part: CarPart) => {
     setEditingProduct(part);
-    setIsUniversalProduct(part.brand?.toLowerCase() === "universal");
+    const partMultiVehicles = getCompatibleVehicles(part);
+    if (checkIsUniversalProduct(part)) {
+      setFitmentMode("universal");
+      setSelectedVehicles([]);
+    } else if (partMultiVehicles.length > 0) {
+      setFitmentMode("multi");
+      setSelectedVehicles(partMultiVehicles);
+    } else {
+      setFitmentMode("single");
+      setSelectedVehicles([]);
+    }
+    const defaultPickerBrand = brands.find((b) => b.name.toLowerCase() !== "universal")?.name || brands[0]?.name || "Toyota";
+    setMultiPickerBrand(partMultiVehicles[0]?.brand || defaultPickerBrand);
     setShowManageCategories(false);
     setEditingCategoryOldName(null);
     const existingImages = part.images && part.images.length > 0 ? part.images : [part.imageUrl || ""];
@@ -1799,7 +1827,7 @@ export default function AdminPortalPage() {
       installationGuide: part.specifications?.["Installation Guide"] || "100% Plug-and-play coupler mating into factory sockets. Zero wire splicing required.",
       specs: part.specifications
         ? Object.entries(part.specifications)
-            .filter(([k]) => !["In-The-Box", "Installation Guide", "Installation Slot", "OEM Number", "Material", "Dimensions", "Weight", "Warranty", "Warranty Value", "Warranty Unit"].includes(k))
+            .filter(([k]) => !INTERNAL_SPEC_KEYS.has(k) && !["OEM Number", "Material", "Dimensions", "Weight", "Warranty"].includes(k))
             .map(([k, v]) => `${k}: ${v}`)
             .join("\n")
         : "",
@@ -1820,9 +1848,30 @@ export default function AdminPortalPage() {
     try {
       const specObj: Record<string, string> = {};
       if (productForm.specs) {
-        productForm.specs.split("\n").forEach((line) => {
-          const [k, v] = line.split(":");
-          if (k && v) specObj[k.trim()] = v.trim();
+        let plainIdx = 1;
+        productForm.specs.split("\n").forEach((rawLine) => {
+          const line = rawLine.trim();
+          if (!line) return;
+          const colonIdx = line.indexOf(":");
+          const eqIdx = line.indexOf("=");
+          const dashIdx = line.indexOf(" - ");
+          let k = "";
+          let v = "";
+          if (colonIdx > 0) {
+            k = line.slice(0, colonIdx).trim();
+            v = line.slice(colonIdx + 1).trim();
+          } else if (eqIdx > 0) {
+            k = line.slice(0, eqIdx).trim();
+            v = line.slice(eqIdx + 1).trim();
+          } else if (dashIdx > 0) {
+            k = line.slice(0, dashIdx).trim();
+            v = line.slice(dashIdx + 3).trim();
+          }
+          if (k && v) {
+            specObj[k] = v;
+          } else {
+            specObj[`Detail ${plainIdx++}`] = line;
+          }
         });
       }
       if (productForm.oemNumber) specObj["OEM Number"] = productForm.oemNumber;
@@ -1853,12 +1902,39 @@ export default function AdminPortalPage() {
       const validImages = productForm.images.filter((img) => img.trim().length > 0);
       const primaryImage = validImages[0] || "/images/placeholder.jpg";
 
-      const finalBrand = isUniversalProduct ? "Universal" : productForm.brand;
-      const finalSubbrand = isUniversalProduct ? "All Models" : productForm.subbrand;
-      const finalYears = isUniversalProduct ? ["All"] : productForm.compatibleYears;
-      const finalBadge = isUniversalProduct && (!productForm.badge || productForm.badge === "OEM Coupler")
-        ? "Universal Fit"
-        : productForm.badge;
+      if (fitmentMode === "multi" && selectedVehicles.length === 0) {
+        showToastNotice("Please select at least one compatible car for Multi-Car Fitment.", "error");
+        return;
+      }
+
+      let finalBrand = productForm.brand;
+      let finalSubbrand = productForm.subbrand;
+      let finalYears = productForm.compatibleYears;
+      let finalBadge = productForm.badge;
+
+      if (fitmentMode === "universal") {
+        finalBrand = "Universal";
+        finalSubbrand = "All Models";
+        finalYears = ["All"];
+        if (!finalBadge || finalBadge === "OEM Coupler") {
+          finalBadge = "Universal Fit";
+        }
+      } else if (fitmentMode === "multi") {
+        specObj["Compatible Vehicles"] = JSON.stringify(selectedVehicles);
+        const uniqueBrands = Array.from(new Set(selectedVehicles.map((v) => v.brand)));
+        if (uniqueBrands.length === 1) {
+          finalBrand = uniqueBrands[0];
+          const models = selectedVehicles.map((v) => v.model);
+          finalSubbrand = models.join(", ");
+        } else {
+          finalBrand = "Multi-Car";
+          finalSubbrand = `${selectedVehicles.length} Selected Cars`;
+        }
+        finalYears = productForm.compatibleYears.length > 0 ? productForm.compatibleYears : ["All"];
+        if (!finalBadge || finalBadge === "OEM Coupler" || finalBadge === "Universal Fit") {
+          finalBadge = "Multi-Car Fit";
+        }
+      }
 
       const payload = {
         name: productForm.name,
@@ -1908,16 +1984,20 @@ export default function AdminPortalPage() {
   const filteredInventory = useMemo(() => {
     return products.filter((p) => {
       const q = invSearch.toLowerCase().trim();
+      const multiVehiclesText = getCompatibleVehicles(p)
+        .map((v) => `${v.brand} ${v.model}`)
+        .join(" ")
+        .toLowerCase();
       const matchQ =
         !q ||
         p.name.toLowerCase().includes(q) ||
         p.sku.toLowerCase().includes(q) ||
         p.brand.toLowerCase().includes(q) ||
         p.subbrand.toLowerCase().includes(q) ||
+        multiVehiclesText.includes(q) ||
         p.location.toLowerCase().includes(q);
 
-      const isUniv = p.brand?.toLowerCase() === "universal" || p.badge?.toLowerCase() === "universal fit";
-      const matchBrand = !selectedBrandFilter || p.brand.toLowerCase() === selectedBrandFilter.toLowerCase() || isUniv;
+      const matchBrand = !selectedBrandFilter || isProductCompatibleWithVehicle(p, selectedBrandFilter);
       const matchStock = !inStockOnly || p.stock > 0;
 
       return matchQ && matchBrand && matchStock;
@@ -4311,11 +4391,21 @@ Thank you for choosing Cars9 Studio!`;
                             </div>
                           </td>
                           <td className="py-3 px-3 font-mono">
-                            {item.brand.toLowerCase() === "universal" ? (
+                            {checkIsUniversalProduct(item) ? (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 whitespace-nowrap">
                                 <Sparkles className="w-2.5 h-2.5 shrink-0" />
                                 Universal Fit
                               </span>
+                            ) : isMultiVehicleProduct(item) ? (
+                              <div className="space-y-1">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 whitespace-nowrap">
+                                  <Car className="w-2.5 h-2.5 shrink-0" />
+                                  Multi-Car ({getCompatibleVehicles(item).length})
+                                </span>
+                                <div className="text-[10px] opacity-70 truncate max-w-[160px]" title={getCompatibleVehicles(item).map((v) => `${v.brand} ${v.model}`).join(", ")}>
+                                  {getCompatibleVehicles(item).map((v) => `${v.brand} ${v.model}`).join(", ")}
+                                </div>
+                              </div>
                             ) : (
                               <>
                                 <div className="font-bold">{item.brand}</div>
@@ -4722,60 +4812,113 @@ Thank you for choosing Cars9 Studio!`;
                         />
                       </div>
 
-                      {/* Universal Product Checkbox Banner */}
-                      <div className="sm:col-span-2 p-3 sm:p-3.5 rounded-2xl border transition-all duration-200 bg-gradient-to-r from-emerald-500/10 via-emerald-500/5 to-transparent border-emerald-500/30">
-                        <label className="flex items-start sm:items-center gap-3 cursor-pointer select-none">
-                          <input
-                            type="checkbox"
-                            checked={isUniversalProduct}
-                            onChange={(e) => {
-                              const checked = e.target.checked;
-                              setIsUniversalProduct(checked);
-                              if (checked) {
-                                setProductForm((prev) => ({
-                                  ...prev,
-                                  brand: "Universal",
-                                  subbrand: "All Models",
-                                  compatibleYears: ["All"],
-                                }));
-                              } else {
-                                const defaultBrand = brands.find((b) => b.name.toLowerCase() !== "universal")?.name || brands[0]?.name || "Toyota";
-                                const defaultModels = brands.find((b) => b.name === defaultBrand)?.subbrands || [];
-                                const firstModel = defaultModels[0]
-                                  ? typeof defaultModels[0] === "string"
-                                    ? defaultModels[0]
-                                    : defaultModels[0].name
-                                  : "Fortuner";
-                                setProductForm((prev) => ({
-                                  ...prev,
-                                  brand: defaultBrand,
-                                  subbrand: firstModel,
-                                  compatibleYears: ["2024", "2023", "2022", "2021", "2020"],
-                                }));
-                              }
+                      {/* 3-Mode Vehicle Fitment Selector */}
+                      <div className="sm:col-span-2 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 space-y-2.5">
+                        <div className="flex items-center justify-between flex-wrap gap-2">
+                          <span className="font-bold text-xs opacity-80">Vehicle Fitment Scope *</span>
+                          <span className="text-[10px] font-mono opacity-60">
+                            Choose 1 car, multiple specific cars, or universal fit
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFitmentMode("single");
+                              const defaultBrand = brands.find((b) => b.name.toLowerCase() !== "universal")?.name || brands[0]?.name || "Toyota";
+                              const defaultModels = brands.find((b) => b.name === defaultBrand)?.subbrands || [];
+                              const firstModel = defaultModels[0]
+                                ? typeof defaultModels[0] === "string"
+                                  ? defaultModels[0]
+                                  : defaultModels[0].name
+                                : "Fortuner";
+                              setProductForm((prev) => ({
+                                ...prev,
+                                brand: prev.brand === "Universal" || prev.brand === "Multi-Car" ? defaultBrand : prev.brand,
+                                subbrand: prev.subbrand === "All Models" || prev.brand === "Multi-Car" ? firstModel : prev.subbrand,
+                                compatibleYears: prev.compatibleYears.length === 1 && prev.compatibleYears[0] === "All"
+                                  ? ["2024", "2023", "2022", "2021", "2020"]
+                                  : prev.compatibleYears,
+                              }));
                             }}
-                            className="mt-0.5 sm:mt-0 w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 dark:border-slate-700 cursor-pointer shrink-0"
-                          />
-                          <div className="flex-1">
-                            <div className="flex items-center gap-1.5 font-bold text-emerald-700 dark:text-emerald-400 text-xs">
-                              <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                              <span>Universal Product (Fits All Car Brands & Models)</span>
+                            className={`p-2.5 rounded-xl border text-left transition ${
+                              fitmentMode === "single"
+                                ? "bg-red-600/10 border-red-500 text-red-600 dark:text-red-400 ring-1 ring-red-500/40"
+                                : "border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-700 opacity-75 hover:opacity-100"
+                            }`}
+                          >
+                            <div className="flex items-center gap-1.5 font-bold text-xs">
+                              <Car className="w-3.5 h-3.5 shrink-0" />
+                              <span>Single Car</span>
                             </div>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400 font-sans mt-0.5 leading-relaxed">
-                              Enable for universal accessories like Speakers, Amplifiers, Dashcams, Ambient Lights, Subwoofers, Horns, etc. Automatically shows across all car selections.
+                            <p className="text-[10px] opacity-75 mt-0.5 font-sans">
+                              Fits 1 specific brand &amp; model
                             </p>
-                          </div>
-                        </label>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFitmentMode("multi");
+                              const defaultBrand = brands.find((b) => b.name.toLowerCase() !== "universal")?.name || brands[0]?.name || "Toyota";
+                              if (!multiPickerBrand) setMultiPickerBrand(defaultBrand);
+                              setProductForm((prev) => ({
+                                ...prev,
+                                compatibleYears: prev.compatibleYears.length === 0 ? ["All"] : prev.compatibleYears,
+                              }));
+                            }}
+                            className={`p-2.5 rounded-xl border text-left transition ${
+                              fitmentMode === "multi"
+                                ? "bg-indigo-600/10 border-indigo-500 text-indigo-600 dark:text-indigo-400 ring-1 ring-indigo-500/40"
+                                : "border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-700 opacity-75 hover:opacity-100"
+                            }`}
+                          >
+                            <div className="flex items-center gap-1.5 font-bold text-xs">
+                              <Layers className="w-3.5 h-3.5 shrink-0" />
+                              <span>Multiple Cars</span>
+                            </div>
+                            <p className="text-[10px] opacity-75 mt-0.5 font-sans">
+                              Fits selected brands/models only
+                            </p>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFitmentMode("universal");
+                              setProductForm((prev) => ({
+                                ...prev,
+                                brand: "Universal",
+                                subbrand: "All Models",
+                                compatibleYears: ["All"],
+                              }));
+                            }}
+                            className={`p-2.5 rounded-xl border text-left transition ${
+                              fitmentMode === "universal"
+                                ? "bg-emerald-600/10 border-emerald-500 text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-500/40"
+                                : "border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-700 opacity-75 hover:opacity-100"
+                            }`}
+                          >
+                            <div className="flex items-center gap-1.5 font-bold text-xs">
+                              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                              <span>Universal Fit</span>
+                            </div>
+                            <p className="text-[10px] opacity-75 mt-0.5 font-sans">
+                              Fits ALL cars &amp; future models
+                            </p>
+                          </button>
+                        </div>
                       </div>
 
-                      {isUniversalProduct ? (
+                      {fitmentMode === "universal" ? (
                         <div className="sm:col-span-2 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div className="flex items-center gap-2.5 text-emerald-700 dark:text-emerald-400 font-bold text-xs">
                             <CheckCircle2 className="w-5 h-5 shrink-0" />
                             <div>
                               <div>Fitment: Universal Fit (All Car Makes & Models)</div>
                               <p className="text-[11px] font-sans font-normal opacity-80 mt-0.5">
-                                Automatically visible to customers browsing any car model or visiting without vehicle filter.
+                                Automatically visible to customers browsing any car model (including future cars) or visiting without vehicle filter.
                               </p>
                             </div>
                           </div>
@@ -4785,8 +4928,174 @@ Thank you for choosing Cars9 Studio!`;
                         </div>
                       ) : (
                         <>
-                          {/* Dynamic Car Make / Brand with [+ Add New Brand] button */}
-                      <div>
+                          {fitmentMode === "multi" ? (
+                            <div className="sm:col-span-2 p-4 rounded-2xl border border-indigo-500/30 bg-indigo-500/5 space-y-3">
+                              <div className="flex items-center justify-between flex-wrap gap-2">
+                                <div>
+                                  <div className="font-bold text-xs text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+                                    <Layers className="w-4 h-4" />
+                                    <span>Select Compatible Cars ({selectedVehicles.length} Selected)</span>
+                                  </div>
+                                  <p className="text-[11px] opacity-70 font-sans mt-0.5">
+                                    Pick a brand below and click models to add or remove them from this product&apos;s fitment list.
+                                  </p>
+                                </div>
+                                {selectedVehicles.length > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedVehicles([])}
+                                    className="text-[10px] text-red-500 hover:underline font-bold"
+                                  >
+                                    Clear All Cars
+                                  </button>
+                                )}
+                              </div>
+
+                              {/* Brand Selector Tabs */}
+                              <div className="flex flex-wrap gap-1.5">
+                                {brands
+                                  .filter((b) => !b.isDeleted && b.name.toLowerCase() !== "universal")
+                                  .map((b) => {
+                                    const activeCount = selectedVehicles.filter(
+                                      (v) => v.brand.toLowerCase() === b.name.toLowerCase()
+                                    ).length;
+                                    const isCurrent = multiPickerBrand.toLowerCase() === b.name.toLowerCase();
+                                    return (
+                                      <button
+                                        key={b.id}
+                                        type="button"
+                                        onClick={() => setMultiPickerBrand(b.name)}
+                                        className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition flex items-center gap-1.5 border ${
+                                          isCurrent
+                                            ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+                                            : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-indigo-400"
+                                        }`}
+                                      >
+                                        <span>{b.name}</span>
+                                        {activeCount > 0 && (
+                                          <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-mono ${isCurrent ? "bg-white/20 text-white" : "bg-indigo-500/20 text-indigo-600 dark:text-indigo-300"}`}>
+                                            {activeCount}
+                                          </span>
+                                        )}
+                                      </button>
+                                    );
+                                  })}
+                              </div>
+
+                              {/* Models for active brand */}
+                              {(() => {
+                                const brandObj = brands.find((b) => b.name.toLowerCase() === multiPickerBrand.toLowerCase());
+                                const models = (brandObj?.subbrands || [])
+                                  .filter((s: any) => typeof s === "string" || !s.isDeleted)
+                                  .map((s: any) => (typeof s === "string" ? s : s.name));
+                                const hasAllModels = selectedVehicles.some(
+                                  (v) => v.brand.toLowerCase() === multiPickerBrand.toLowerCase() && v.model.toLowerCase() === "all models"
+                                );
+
+                                const toggleVehicle = (brandName: string, modelName: string) => {
+                                  setSelectedVehicles((prev) => {
+                                    const exists = prev.some(
+                                      (v) => v.brand.toLowerCase() === brandName.toLowerCase() && v.model.toLowerCase() === modelName.toLowerCase()
+                                    );
+                                    if (exists) {
+                                      return prev.filter(
+                                        (v) => !(v.brand.toLowerCase() === brandName.toLowerCase() && v.model.toLowerCase() === modelName.toLowerCase())
+                                      );
+                                    }
+                                    if (modelName.toLowerCase() === "all models") {
+                                      return [
+                                        ...prev.filter((v) => v.brand.toLowerCase() !== brandName.toLowerCase()),
+                                        { brand: brandName, model: "All Models" },
+                                      ];
+                                    }
+                                    return [
+                                      ...prev.filter(
+                                        (v) => !(v.brand.toLowerCase() === brandName.toLowerCase() && v.model.toLowerCase() === "all models")
+                                      ),
+                                      { brand: brandName, model: modelName },
+                                    ];
+                                  });
+                                };
+
+                                return (
+                                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-2">
+                                    <div className="flex items-center justify-between text-[11px] font-mono">
+                                      <span className="font-bold opacity-80">{multiPickerBrand} Models</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => toggleVehicle(multiPickerBrand, "All Models")}
+                                        className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border transition ${
+                                          hasAllModels
+                                            ? "bg-indigo-600 text-white border-indigo-600"
+                                            : "border-indigo-500/40 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10"
+                                        }`}
+                                      >
+                                        {hasAllModels ? "✓ All Models Selected" : `All ${multiPickerBrand} Models`}
+                                      </button>
+                                    </div>
+                                    <div className="flex flex-wrap gap-1.5">
+                                      {models.length > 0 ? (
+                                        models.map((mName) => {
+                                          const isPicked =
+                                            hasAllModels ||
+                                            selectedVehicles.some(
+                                              (v) => v.brand.toLowerCase() === multiPickerBrand.toLowerCase() && v.model.toLowerCase() === mName.toLowerCase()
+                                            );
+                                          return (
+                                            <button
+                                              key={mName}
+                                              type="button"
+                                              onClick={() => toggleVehicle(multiPickerBrand, mName)}
+                                              className={`px-2.5 py-1 rounded-xl text-xs font-mono font-bold transition border ${
+                                                isPicked
+                                                  ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+                                                  : "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-indigo-400"
+                                              }`}
+                                            >
+                                              {mName} {isPicked ? "✓" : "+"}
+                                            </button>
+                                          );
+                                        })
+                                      ) : (
+                                        <span className="text-[11px] opacity-60 font-mono">
+                                          No individual models added for {multiPickerBrand} yet. Use &quot;All {multiPickerBrand} Models&quot; above.
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })()}
+
+                              {/* Selected Cars Summary Pills */}
+                              {selectedVehicles.length > 0 && (
+                                <div className="flex flex-wrap gap-1.5 pt-1">
+                                  {selectedVehicles.map((v, idx) => (
+                                    <span
+                                      key={`${v.brand}-${v.model}-${idx}`}
+                                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30"
+                                    >
+                                      <span>{v.brand} • {v.model}</span>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setSelectedVehicles((prev) =>
+                                            prev.filter((_, i) => i !== idx)
+                                          )
+                                        }
+                                        className="hover:text-red-500 transition"
+                                        title="Remove vehicle"
+                                      >
+                                        <X className="w-3 h-3" />
+                                      </button>
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <>
+                              {/* Dynamic Car Make / Brand with [+ Add New Brand] button */}
+                              <div>
                         <div className="flex items-center justify-between mb-1">
                           <label className="opacity-70 font-bold">Car Make / Brand *</label>
                           <button
@@ -4919,6 +5228,8 @@ Thank you for choosing Cars9 Studio!`;
                           </select>
                         )}
                       </div>
+                          </>
+                          )}
 
                       {/* Multi-Year Selection with [+ Add Year] */}
                       <div className="sm:col-span-2 space-y-2 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800">
@@ -6100,13 +6411,12 @@ Thank you for choosing Cars9 Studio!`;
                           const brandLogo = b.logo ? getDisplayImageUrl(b.logo) : null;
                           const activeModels = (b.subbrands || []).filter((s: any) => !s.isDeleted);
                           const modelsCount = activeModels.length;
-                          const brandDedicatedCount = products.filter(
-                            (p) => !p.isDeleted && p.brand.toLowerCase() === b.name.toLowerCase()
-                          ).length;
                           const universalCount = products.filter(
-                            (p) => !p.isDeleted && (p.brand.toLowerCase() === "universal" || p.badge?.toLowerCase() === "universal fit")
+                            (p) => !p.isDeleted && checkIsUniversalProduct(p)
                           ).length;
-                          const itemsCount = brandDedicatedCount + universalCount;
+                          const itemsCount = products.filter(
+                            (p) => !p.isDeleted && isProductCompatibleWithVehicle(p, b.name)
+                          ).length;
                           const actualRankIdx = activeBrands.findIndex((x) => x.id === b.id);
                           const isFirst = actualRankIdx === 0;
 
@@ -6322,20 +6632,13 @@ Thank you for choosing Cars9 Studio!`;
                                   ? getDisplayImageUrl(m.imageUrl)
                                   : "https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=800&q=80";
 
-                                const dedicatedModelPartsCount = products.filter((p) => {
-                                  if (p.isDeleted) return false;
-                                  const matchBrand = p.brand.toLowerCase() === curBrand.name.toLowerCase();
-                                  const matchModel =
-                                    p.subbrand.toLowerCase() === m.name.toLowerCase() ||
-                                    p.subbrand.toLowerCase() === "all models";
-                                  return matchBrand && matchModel;
-                                }).length;
-
                                 const universalPartsCount = products.filter(
-                                  (p) => !p.isDeleted && (p.brand.toLowerCase() === "universal" || p.badge?.toLowerCase() === "universal fit")
+                                  (p) => !p.isDeleted && checkIsUniversalProduct(p)
                                 ).length;
 
-                                const modelPartsCount = dedicatedModelPartsCount + universalPartsCount;
+                                const modelPartsCount = products.filter(
+                                  (p) => !p.isDeleted && isProductCompatibleWithVehicle(p, curBrand.name, m.name)
+                                ).length;
 
                                 return (
                                   <div

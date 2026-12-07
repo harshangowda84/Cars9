@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Brand, CarPart, isUniversalProduct } from "@/data/mockData";
+import { Brand, CarPart, isProductCompatibleWithVehicle } from "@/data/mockData";
 import { getDisplayImageUrl } from "@/lib/imageUrl";
 import { 
   RotateCcw, 
@@ -81,28 +81,14 @@ export function VehicleSelector({
   const isBrandSelected = selectedBrand !== "all" && Boolean(currentBrandObj);
   const isModelSelected = selectedModel !== "all" && Boolean(currentModelObj);
 
-  // Helper: Count items for brand (includes universal products that apply to all cars)
+  // Helper: Count items for brand (includes universal and multi-car products)
   const getBrandItemsCount = (brandName: string) => {
-    return products.filter((p) => {
-      if (p.isDeleted) return false;
-      return (
-        isUniversalProduct(p) ||
-        p.brand.toLowerCase() === brandName.toLowerCase()
-      );
-    }).length;
+    return products.filter((p) => isProductCompatibleWithVehicle(p, brandName)).length;
   };
 
-  // Helper: Count accessories for model (includes universal products that apply to all cars)
+  // Helper: Count accessories for model (includes universal and multi-car products)
   const getModelAccessoriesCount = (brandName: string, modelName: string) => {
-    return products.filter((p) => {
-      if (p.isDeleted) return false;
-      if (isUniversalProduct(p)) return true;
-      const matchBrand = p.brand.toLowerCase() === brandName.toLowerCase();
-      const matchModel =
-        p.subbrand.toLowerCase() === modelName.toLowerCase() ||
-        p.subbrand.toLowerCase() === "all models";
-      return matchBrand && matchModel;
-    }).length;
+    return products.filter((p) => isProductCompatibleWithVehicle(p, brandName, modelName)).length;
   };
 
   // Helper: Resolve logo URL

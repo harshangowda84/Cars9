@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/db';
 import { parts } from '@/db/schema';
 import { desc, eq, and, like } from 'drizzle-orm';
+import { isProductCompatibleWithVehicle } from '@/data/mockData';
 
 export async function GET(request: Request) {
   try {
@@ -66,31 +67,9 @@ export async function GET(request: Request) {
         if (item.isDeleted) return false;
       }
 
-      // Vehicle compatibility filter:
-      // Universal products fit all vehicles (past, present & future) and bypass brand/subbrand/year filters
-      const isUniversal =
-        item.brand?.toLowerCase() === 'universal' ||
-        item.subbrand?.toLowerCase() === 'all models' ||
-        item.badge?.toLowerCase() === 'universal fit';
-
-      if (!isUniversal) {
-        // Brand filter
-        if (brand && brand !== 'all' && brand.toLowerCase() !== 'all') {
-          if (item.brand?.toLowerCase() !== brand.toLowerCase()) return false;
-        }
-
-        // Subbrand / Model filter
-        if (subbrand && subbrand !== 'all' && subbrand.toLowerCase() !== 'all') {
-          const matchSub = item.subbrand?.toLowerCase() === subbrand.toLowerCase() || item.subbrand?.toLowerCase() === 'all models';
-          if (!matchSub) return false;
-        }
-
-        // Year filter
-        if (year && year !== 'all') {
-          const years = Array.isArray(item.compatibleYears) ? item.compatibleYears : ['All'];
-          const matchYear = years.includes('All') || years.includes(year);
-          if (!matchYear) return false;
-        }
+      // Vehicle compatibility filter (supports Universal, Multi-Car, and Single-Car fitment)
+      if (!isProductCompatibleWithVehicle({ ...item, isDeleted: false }, brand || undefined, subbrand || undefined, year || undefined)) {
+        return false;
       }
 
       // Category filter

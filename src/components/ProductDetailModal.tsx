@@ -1,7 +1,14 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { CarPart, isUniversalProduct } from "@/data/mockData";
+import {
+  CarPart,
+  isUniversalProduct,
+  isMultiVehicleProduct,
+  getCompatibleVehicles,
+  normalizeSpecifications,
+  getPublicTechnicalSpecs,
+} from "@/data/mockData";
 import { useCart } from "@/context/CartContext";
 import { useSettings } from "@/context/SettingsContext";
 import { getDisplayImageUrl } from "@/lib/imageUrl";
@@ -113,6 +120,8 @@ function ProductDetailModalInner({ product, onClose, selectedVehicle }: { produc
   if (!product) return null;
 
   const isUniversal = isUniversalProduct(product);
+  const compatibleVehicles = getCompatibleVehicles(product);
+  const isMultiVehicle = isMultiVehicleProduct(product);
 
   // Media gallery: Safely normalize images to array of non-empty URLs
   const rawImages = (Array.isArray(product.images)
@@ -160,18 +169,8 @@ function ProductDetailModalInner({ product, onClose, selectedVehicle }: { produc
     : "";
 
   // Safely normalized specifications
-  const specsObj: Record<string, string> =
-    typeof product.specifications === "object" && product.specifications !== null && !Array.isArray(product.specifications)
-      ? (product.specifications as Record<string, string>)
-      : typeof product.specifications === "string"
-      ? (() => {
-          try {
-            return JSON.parse(product.specifications);
-          } catch {
-            return {};
-          }
-        })()
-      : {};
+  const specsObj = normalizeSpecifications(product.specifications);
+  const publicSpecs = getPublicTechnicalSpecs(product.specifications);
 
   const handleShareWhatsApp = () => {
     const vehicleText = selectedVehicle?.brand && selectedVehicle.brand !== "all" 
@@ -391,6 +390,16 @@ Please share custom quotation, studio bay availability & installation schedule.`
                         <>
                           Universal Fitment — Engineered & verified for all car makes, models, and years.
                         </>
+                      ) : isMultiVehicle ? (
+                        <>
+                          Compatible with {compatibleVehicles.length} vehicles:{" "}
+                          <span className="font-bold">
+                            {compatibleVehicles.map((v) => `${v.brand} ${v.model}`).join(", ")}
+                          </span>
+                          {compatibleYearsText && (
+                            <span> • Years: {compatibleYearsText}</span>
+                          )}
+                        </>
                       ) : (
                         <>
                           Precision engineered for {product.brand || "Vehicle"} {product.subbrand || ""}.
@@ -416,13 +425,13 @@ Please share custom quotation, studio bay availability & installation schedule.`
                 )}
 
                 {/* Specs Pill List (Admin On/Off Controlled) */}
-                {settings.pdp_showSpecsTab !== false && Object.keys(specsObj).length > 0 && (
+                {settings.pdp_showSpecsTab !== false && publicSpecs.length > 0 && (
                   <div className="space-y-1.5 pt-2">
                     <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
                       Technical Highlights
                     </span>
                     <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
-                      {Object.entries(specsObj).slice(0, 4).map(([k, v]) => (
+                      {publicSpecs.slice(0, 6).map(([k, v]) => (
                         <div key={k} className="p-2 rounded-xl bg-slate-50 dark:bg-[#161e31] border border-slate-200/80 dark:border-slate-800">
                           <span className="text-slate-400 block text-[9px] uppercase">{k}</span>
                           <span className="font-bold text-slate-900 dark:text-white truncate block">{String(v)}</span>

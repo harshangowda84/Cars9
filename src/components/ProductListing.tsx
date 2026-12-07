@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
-import { CarPart, isUniversalProduct } from "@/data/mockData";
+import { CarPart, isUniversalProduct, isMultiVehicleProduct, getCompatibleVehicles } from "@/data/mockData";
 import { useCart } from "@/context/CartContext";
 import { useSettings } from "@/context/SettingsContext";
 import { getDisplayImageUrl } from "@/lib/imageUrl";
@@ -183,6 +183,13 @@ function ProductCardItem({
               <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-extrabold uppercase truncate tracking-wider">
                 <Sparkles className="w-3 h-3 shrink-0" />
                 Universal Fit (All Cars)
+              </span>
+            ) : isMultiVehicleProduct(item) ? (
+              <span
+                className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-extrabold uppercase truncate tracking-wider"
+                title={getCompatibleVehicles(item).map((v) => `${v.brand} ${v.model}`).join(", ")}
+              >
+                Multi-Car Fit ({getCompatibleVehicles(item).length} Vehicles)
               </span>
             ) : (
               <span className="text-red-600 dark:text-red-400 font-bold uppercase truncate">
