@@ -1,35 +1,39 @@
-import Database from 'better-sqlite3';
-import path from 'path';
+import { db } from '@/db';
+import { siteSettings } from '@/db/schema';
+import { inArray } from 'drizzle-orm';
 
 // In-memory cache for resolved Telegram file URLs (valid for 1 hour)
 const urlCache = new Map<string, { url: string; expiresAt: number }>();
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
 
 /**
- * Retrieves Telegram credentials from environment variables or SQLite site_settings table
+ * Retrieves Telegram credentials from environment variables or active database site_settings table (Postgres / MySQL / SQLite)
  */
-export function getTelegramCredentials(): { botToken: string; chatId: string } {
+export async function getTelegramCredentials(): Promise<{ botToken: string; chatId: string }> {
   let botToken = process.env.TELEGRAM_BOT_TOKEN?.trim() || '';
   let chatId = process.env.TELEGRAM_CHAT_ID?.trim() || '';
 
-  // If not in env, check SQLite site_settings
+  // If not in env, check active Drizzle database site_settings
   if (!botToken || !chatId) {
     try {
-      const dbPath = path.join(process.cwd(), 'sqlite.db');
-      const db = new Database(dbPath);
-      const rows = db.prepare("SELECT key, value FROM site_settings WHERE key IN ('telegram_bot_token', 'telegram_chat_id')").all() as Array<{ key: string; value: string }>;
-      
+      const rows = await db
+        .select({ key: siteSettings.key, value: siteSettings.value })
+        .from(siteSettings)
+        .where(inArray(siteSettings.key, ['telegram_bot_token', 'telegram_chat_id'])) as Array<{ key: string; value: string }>;
+
       for (const row of rows) {
-        let val = row.value;
+        let val: any = row.value;
         try {
-          val = JSON.parse(row.value);
+          if (typeof row.value === 'string') {
+            val = JSON.parse(row.value);
+          }
         } catch {}
 
         if (row.key === 'telegram_bot_token' && !botToken) {
-          botToken = String(val).trim();
+          botToken = String(val ?? '').trim();
         }
         if (row.key === 'telegram_chat_id' && !chatId) {
-          chatId = String(val).trim();
+          chatId = String(val ?? '').trim();
         }
       }
     } catch (e) {
@@ -40,8 +44,8 @@ export function getTelegramCredentials(): { botToken: string; chatId: string } {
   return { botToken, chatId };
 }
 
-export function isTelegramConfigured(): boolean {
-  const { botToken, chatId } = getTelegramCredentials();
+export async function isTelegramConfigured(): Promise<boolean> {
+  const { botToken, chatId } = await getTelegramCredentials();
   return Boolean(botToken && chatId);
 }
 
@@ -49,7 +53,7 @@ export function isTelegramConfigured(): boolean {
  * Test the Telegram Bot token by calling getMe
  */
 export async function testTelegramConnection(): Promise<{ ok: boolean; botName?: string; username?: string; error?: string }> {
-  const { botToken } = getTelegramCredentials();
+  const { botToken } = await getTelegramCredentials();
   if (!botToken) {
     return { ok: false, error: 'Telegram Bot Token is not configured' };
   }
@@ -74,7 +78,7 @@ export async function testTelegramConnection(): Promise<{ ok: boolean; botName?:
  * Upload an image buffer to Telegram channel/chat and return its file_id
  */
 export async function uploadImageToTelegram(imageBuffer: Buffer, filename: string): Promise<string> {
-  const { botToken, chatId } = getTelegramCredentials();
+  const { botToken, chatId } = await getTelegramCredentials();
 
   if (!botToken || !chatId) {
     throw new Error('Telegram credentials (Bot Token or Chat ID) not configured');
@@ -126,7 +130,7 @@ export async function getTelegramImageUrl(fileId: string): Promise<string> {
     return cached.url;
   }
 
-  const { botToken } = getTelegramCredentials();
+  const { botToken } = await getTelegramCredentials();
   if (!botToken) {
     throw new Error('Telegram credentials not configured');
   }

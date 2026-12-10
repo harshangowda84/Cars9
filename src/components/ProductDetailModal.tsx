@@ -12,7 +12,7 @@ import {
 } from "@/data/mockData";
 import { useCart } from "@/context/CartContext";
 import { useSettings } from "@/context/SettingsContext";
-import { getDisplayImageUrl } from "@/lib/imageUrl";
+import { getDisplayImageUrl, handleImageFallback } from "@/lib/imageUrl";
 import { ShareProductModal } from "@/components/ShareProductModal";
 import { 
   X, 
@@ -272,6 +272,7 @@ Please share custom quotation, studio bay availability & installation schedule.`
                     src={getDisplayImageUrl(imageList[activeMediaIndex] || product.imageUrl)}
                     alt={`${product.name} - slide ${activeMediaIndex + 1}`}
                     className="w-full h-full object-cover transition-opacity duration-300"
+                    onError={(e) => handleImageFallback(e)}
                   />
                 )}
 

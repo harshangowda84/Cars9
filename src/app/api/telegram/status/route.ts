@@ -6,8 +6,8 @@ import { eq } from 'drizzle-orm';
 
 export async function GET() {
   try {
-    const configured = isTelegramConfigured();
-    const creds = getTelegramCredentials();
+    const configured = await isTelegramConfigured();
+    const creds = await getTelegramCredentials();
 
     if (!configured) {
       return NextResponse.json({

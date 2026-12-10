@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     const cleanExt = path.extname(originalName) || '.jpg';
 
     // If Telegram credentials are configured (via .env or admin panel settings)
-    if (isTelegramConfigured()) {
+    if (await isTelegramConfigured()) {
       try {
         const file_id = await uploadImageToTelegram(buffer, originalName);
         return NextResponse.json({ 
@@ -26,8 +26,22 @@ export async function POST(request: Request) {
           source: 'telegram'
         });
       } catch (tgErr: any) {
-        console.warn('Telegram CDN upload failed, falling back to local file storage:', tgErr.message);
+        console.error('Telegram CDN upload failed:', tgErr.message);
+        return NextResponse.json(
+          { error: `Telegram CDN upload failed: ${tgErr.message}` },
+          { status: 502 }
+        );
       }
+    }
+
+    if (process.env.NODE_ENV === 'production') {
+      return NextResponse.json(
+        {
+          error:
+            'Telegram CDN is not configured. Configure Bot Token & Chat ID in Admin Portal -> Telegram CDN so uploaded images persist across deployments.',
+        },
+        { status: 400 }
+      );
     }
 
     // Fallback: save to public/uploads directory

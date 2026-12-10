@@ -17,7 +17,7 @@ import { useSettings } from "@/context/SettingsContext";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import TechnicalDrawing from "@/components/TechnicalDrawing";
-import { getDisplayImageUrl } from "@/lib/imageUrl";
+import { getDisplayImageUrl, handleImageFallback } from "@/lib/imageUrl";
 import { ShareProductModal } from "@/components/ShareProductModal";
 import { 
   ShieldCheck, 
@@ -245,6 +245,7 @@ Please share custom quotation, studio bay availability & installation schedule.`
                   src={getDisplayImageUrl(imageList[activeMediaIndex] || product.imageUrl)}
                   alt={`${product.name} - slide ${activeMediaIndex + 1}`}
                   className="w-full h-full object-cover object-center transition-all duration-300"
+                  onError={(e) => handleImageFallback(e)}
                 />
               )}
 
@@ -726,7 +727,7 @@ Please share custom quotation, studio bay availability & installation schedule.`
                   className="group rounded-3xl bg-white dark:bg-[#0f1523] border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-700 overflow-hidden shadow-sm hover:shadow-xl transition-all p-4 space-y-3"
                 >
                   <div className="relative aspect-4/3 rounded-2xl overflow-hidden bg-slate-950">
-                    <img src={getDisplayImageUrl(rel.imageUrl || (rel.images && rel.images[0]))} alt={rel.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                    <img src={getDisplayImageUrl(rel.imageUrl || (rel.images && rel.images[0]))} alt={rel.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform" onError={(e) => handleImageFallback(e)} />
                   </div>
                   <div>
                     <span className="text-[10px] font-mono text-red-500 font-bold uppercase">{rel.brand} • {rel.subbrand}</span>

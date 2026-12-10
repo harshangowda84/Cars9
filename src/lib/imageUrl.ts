@@ -33,3 +33,17 @@ export function getDisplayImageUrl(src?: any, fallback = "/images/cars9-logo.png
   // Telegram raw file_id (e.g., starts with AgACAg... or has no slashes)
   return `/api/images/${trimmed}`;
 }
+
+/**
+ * Shared React <img> onError handler to gracefully replace broken/404 images
+ * without infinite retry loops.
+ */
+export function handleImageFallback(
+  e: { currentTarget: HTMLImageElement },
+  fallback = "/images/cars9-logo.png"
+): void {
+  const img = e.currentTarget;
+  if (img.dataset.fallbackApplied === "true") return;
+  img.dataset.fallbackApplied = "true";
+  img.src = fallback;
+}

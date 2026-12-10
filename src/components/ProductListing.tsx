@@ -5,7 +5,7 @@ import Link from "next/link";
 import { CarPart, isUniversalProduct, isMultiVehicleProduct, getCompatibleVehicles } from "@/data/mockData";
 import { useCart } from "@/context/CartContext";
 import { useSettings } from "@/context/SettingsContext";
-import { getDisplayImageUrl } from "@/lib/imageUrl";
+import { getDisplayImageUrl, handleImageFallback } from "@/lib/imageUrl";
 import { ShareProductModal } from "@/components/ShareProductModal";
 import { 
   Plus, 
@@ -128,6 +128,7 @@ function ProductCardItem({
             settings.plp_enableHoverZoom && !isHovered ? "group-hover:scale-105" : ""
           }`}
           loading="lazy"
+          onError={(e) => handleImageFallback(e)}
         />
         
         {/* Subtle Vignette Gradient */}

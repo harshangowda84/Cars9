@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Brand, CarPart, isProductCompatibleWithVehicle } from "@/data/mockData";
-import { getDisplayImageUrl } from "@/lib/imageUrl";
+import { getDisplayImageUrl, handleImageFallback } from "@/lib/imageUrl";
 import { 
   RotateCcw, 
   ChevronRight, 
@@ -173,6 +173,7 @@ export function VehicleSelector({
                           alt={`${brand.name} logo`}
                           className="max-w-full max-h-full object-contain"
                           loading="lazy"
+                          onError={(e) => handleImageFallback(e)}
                         />
                       ) : (
                         <span className="text-sm sm:text-base font-black text-slate-800 uppercase font-mono">
@@ -286,6 +287,7 @@ export function VehicleSelector({
                           alt={`${currentBrandObj?.name} ${model.name}`}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                           loading="lazy"
+                          onError={(e) => handleImageFallback(e, DEFAULT_MODEL_CAR_IMAGE)}
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60 group-hover:opacity-40 transition-opacity" />
                         
