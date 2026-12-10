@@ -7,39 +7,42 @@ const urlCache = new Map<string, { url: string; expiresAt: number }>();
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
 
 /**
- * Retrieves Telegram credentials from environment variables or active database site_settings table (Postgres / MySQL / SQLite)
+ * Retrieves Telegram credentials from active database site_settings first (so Admin Portal updates
+ * take effect immediately without restarting), falling back to environment variables.
  */
 export async function getTelegramCredentials(): Promise<{ botToken: string; chatId: string }> {
-  let botToken = process.env.TELEGRAM_BOT_TOKEN?.trim() || '';
-  let chatId = process.env.TELEGRAM_CHAT_ID?.trim() || '';
+  let botToken = '';
+  let chatId = '';
 
-  // If not in env, check active Drizzle database site_settings
-  if (!botToken || !chatId) {
-    try {
-      const rows = await db
-        .select({ key: siteSettings.key, value: siteSettings.value })
-        .from(siteSettings)
-        .where(inArray(siteSettings.key, ['telegram_bot_token', 'telegram_chat_id'])) as Array<{ key: string; value: string }>;
+  // 1. Check active Drizzle database site_settings first (Admin Portal overrides)
+  try {
+    const rows = await db
+      .select({ key: siteSettings.key, value: siteSettings.value })
+      .from(siteSettings)
+      .where(inArray(siteSettings.key, ['telegram_bot_token', 'telegram_chat_id'])) as Array<{ key: string; value: string }>;
 
-      for (const row of rows) {
-        let val: any = row.value;
-        try {
-          if (typeof row.value === 'string') {
-            val = JSON.parse(row.value);
-          }
-        } catch {}
-
-        if (row.key === 'telegram_bot_token' && !botToken) {
-          botToken = String(val ?? '').trim();
+    for (const row of rows) {
+      let val: any = row.value;
+      try {
+        if (typeof row.value === 'string') {
+          val = JSON.parse(row.value);
         }
-        if (row.key === 'telegram_chat_id' && !chatId) {
-          chatId = String(val ?? '').trim();
-        }
+      } catch {}
+
+      if (row.key === 'telegram_bot_token' && val) {
+        botToken = String(val).trim();
       }
-    } catch (e) {
-      // Database might not be initialized yet
+      if (row.key === 'telegram_chat_id' && val) {
+        chatId = String(val).trim();
+      }
     }
+  } catch (e) {
+    // Database might not be initialized yet
   }
+
+  // 2. Fallback to environment variables
+  if (!botToken) botToken = process.env.TELEGRAM_BOT_TOKEN?.trim() || '';
+  if (!chatId) chatId = process.env.TELEGRAM_CHAT_ID?.trim() || '';
 
   return { botToken, chatId };
 }
