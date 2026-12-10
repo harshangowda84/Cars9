@@ -50,25 +50,106 @@ export async function isTelegramConfigured(): Promise<boolean> {
 }
 
 /**
- * Test the Telegram Bot token by calling getMe
+ * Test both the Telegram Bot token (getMe) AND the target storage channel/chat access & admin permissions
  */
-export async function testTelegramConnection(): Promise<{ ok: boolean; botName?: string; username?: string; error?: string }> {
-  const { botToken } = await getTelegramCredentials();
+export async function testTelegramConnection(): Promise<{
+  ok: boolean;
+  botName?: string;
+  username?: string;
+  chatTitle?: string;
+  chatType?: string;
+  error?: string;
+}> {
+  const { botToken, chatId } = await getTelegramCredentials();
   if (!botToken) {
     return { ok: false, error: 'Telegram Bot Token is not configured' };
   }
 
   try {
-    const res = await fetch(`https://api.telegram.org/bot${botToken}/getMe`);
-    const data = await res.json();
-    if (data.ok && data.result) {
+    // 1. Verify Bot Token
+    const meRes = await fetch(`https://api.telegram.org/bot${botToken}/getMe`);
+    const meData = await meRes.json();
+    if (!meData.ok || !meData.result) {
+      return { ok: false, error: meData.description || 'Invalid Telegram Bot Token' };
+    }
+
+    const botId = meData.result.id;
+    const botName = meData.result.first_name;
+    const username = meData.result.username;
+
+    if (!chatId) {
       return {
-        ok: true,
-        botName: data.result.first_name,
-        username: data.result.username,
+        ok: false,
+        botName,
+        username,
+        error: 'Telegram Chat / Channel ID is not configured',
       };
     }
-    return { ok: false, error: data.description || 'Failed to connect to Telegram' };
+
+    // 2. Verify Target Chat / Channel exists and bot can access it
+    const chatRes = await fetch(
+      `https://api.telegram.org/bot${botToken}/getChat?chat_id=${encodeURIComponent(chatId)}`
+    );
+    const chatData = await chatRes.json();
+    if (!chatData.ok || !chatData.result) {
+      return {
+        ok: false,
+        botName,
+        username,
+        error: `Cannot access channel/chat (${chatId}): ${chatData.description || 'chat not found'}. Make sure the bot is added to the channel and the Chat ID starts with -100 for channels.`,
+      };
+    }
+
+    const chatTitle = chatData.result.title || chatData.result.username || chatId;
+    const chatType = chatData.result.type;
+
+    // 3. For channels/supergroups, verify bot has permission to post messages
+    if (chatType === 'channel' || chatType === 'supergroup') {
+      const memberRes = await fetch(
+        `https://api.telegram.org/bot${botToken}/getChatMember?chat_id=${encodeURIComponent(chatId)}&user_id=${botId}`
+      );
+      const memberData = await memberRes.json();
+      if (!memberData.ok || !memberData.result) {
+        return {
+          ok: false,
+          botName,
+          username,
+          chatTitle,
+          chatType,
+          error: `Bot membership check failed in "${chatTitle}": ${memberData.description || 'Make the bot an Admin in the channel'}`,
+        };
+      }
+
+      const status = memberData.result.status;
+      if (chatType === 'channel' && status !== 'administrator' && status !== 'creator') {
+        return {
+          ok: false,
+          botName,
+          username,
+          chatTitle,
+          chatType,
+          error: `Bot is "${status}" in "${chatTitle}". Promote it to Administrator with Post Messages permission.`,
+        };
+      }
+      if (chatType === 'channel' && memberData.result.can_post_messages === false) {
+        return {
+          ok: false,
+          botName,
+          username,
+          chatTitle,
+          chatType,
+          error: `Bot lacks "Post Messages" permission in "${chatTitle}".`,
+        };
+      }
+    }
+
+    return {
+      ok: true,
+      botName,
+      username,
+      chatTitle,
+      chatType,
+    };
   } catch (err: any) {
     return { ok: false, error: err.message || 'Network error connecting to Telegram' };
   }

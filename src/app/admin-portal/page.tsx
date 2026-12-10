@@ -440,6 +440,9 @@ export default function AdminPortalPage() {
     ok?: boolean;
     botName?: string;
     username?: string;
+    chatTitle?: string;
+    chatType?: string;
+    message?: string;
     error?: string;
     chatId?: string;
   } | null>(null);
@@ -2870,7 +2873,8 @@ Thank you for choosing Cars9 Studio!`;
         setTgMsg("Telegram configuration saved & verified successfully!");
         fetchTelegramStatus();
       } else {
-        setTgMsg(`Connection failed: ${data.error || "Check your credentials"}`);
+        setTgMsg(`Connection failed: ${data.error || data.connection?.error || "Check your credentials"}`);
+        fetchTelegramStatus();
       }
     } catch (err: any) {
       setTgMsg(`Error: ${err.message}`);
@@ -9087,10 +9091,12 @@ Thank you for choosing Cars9 Studio!`;
                   }`} />
                   <div>
                     <span className="font-bold block">
-                      {tgStatus?.ok ? "CDN Connected & Active" : "Local Storage Fallback"}
+                      {tgStatus?.ok ? "CDN Connected & Verified" : "Telegram CDN Not Ready"}
                     </span>
-                    <span className="text-[10px] opacity-80">
-                      {tgStatus?.ok ? `@${tgStatus.username || tgStatus.botName}` : "Running on /public/uploads/"}
+                    <span className="text-[10px] opacity-80 block max-w-xs break-words">
+                      {tgStatus?.ok
+                        ? `@${tgStatus.username || tgStatus.botName} • Channel: ${tgStatus.chatTitle || tgStatus.chatId}`
+                        : tgStatus?.error || tgStatus?.message || "Check Bot Token & Channel Admin permissions"}
                     </span>
                   </div>
                 </div>

@@ -24,6 +24,8 @@ export async function GET() {
       ok: test.ok,
       botName: test.botName,
       username: test.username,
+      chatTitle: test.chatTitle,
+      chatType: test.chatType,
       error: test.error,
       chatId: creds.chatId ? `${creds.chatId.slice(0, 4)}...${creds.chatId.slice(-4)}` : null,
     });
@@ -59,7 +61,8 @@ export async function POST(request: Request) {
 
     const test = await testTelegramConnection();
     return NextResponse.json({
-      success: true,
+      success: test.ok,
+      error: test.error,
       connection: test,
     });
   } catch (error: any) {
